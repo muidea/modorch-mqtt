@@ -1,10 +1,10 @@
 # 最终验证与收口记录
 
-更新日期：2026-11-30。适用版本：`0.1.0-alpha.1`，Rust 最低 1.85，Modorch-RS 0.0.3，固定 rev `336ba20196044e1b81fb2ca297a18b5e258a5800`。
+更新日期：2026-11-30。适用版本：`0.1.0`，Rust 最低 1.85，Modorch-RS 0.0.3，固定 rev `336ba20196044e1b81fb2ca297a18b5e258a5800`。
 
 按用户要求，仓库归档仅保留本最终记录；各轮临时验证目录、原始日志、测试数据库、探针、摘要清单和未批准评审包保留在 Git 忽略目录 `validation/`。以下分别标明历史基线与最新限定回归，不能代替原始材料或当前输入的独立批准。逐次报告和临时日志仍不归档入受控版本库。
 
-当前（提交 `ff4ba3e926d0a6bbeba6c47916fc39b1dbc5782c`，`source_digest fbfdaa85a285d9ab9cebdb9d34c19a37932fa074653cbf9b31fc5149059aeb3e`）已完成 **F67-07 Round 4 协议复签（1,064/1,064 `Passed`）** 与 **Linux (`linux-x86_64`) 正式发布门禁（`check-release.py` 178/178 `Passed`，`UN-008 Passed`）**；macOS/Windows、硬件断电、多文件系统矩阵以及 MQTT5/WebSocket/Bridge/Enhanced Authentication 在该正式发布目标中显式延后/排除。后续任务统一见[F6/F7 待收口计划](../f6-f7-closure-plan.md)及[剩余需求](../remaining-work.md)。
+当前（`0.1.0` 正式版本，提交 `00b4d000aa6f427000b6639e69251bc3b5b4b980`，`source_digest 6308c40349055f01b3fced52c3e0e36dda611b3b84d84a883d2e04a0b233dcf0`）已完成 **F67-07 Round 5 协议复签（1,064/1,064 `Passed`）** 与 **Linux (`linux-x86_64`) 正式发布门禁（`check-release.py` 178/178 `Passed`，`UN-008 Passed`）**；macOS/Windows、硬件断电、多文件系统矩阵以及 MQTT5/WebSocket/Bridge/Enhanced Authentication 在该正式发布目标中显式延后/排除。后续任务统一见[F6/F7 待收口计划](../f6-f7-closure-plan.md)及[剩余需求](../remaining-work.md)。
 
 <a id="implementation"></a>
 
@@ -274,6 +274,18 @@ V-01 中已复现的独立连接 PING 被无关 Store 提交阻塞及故障夹�
   - **F67-07 Round 4 协议复签**：独立核验 `git diff f9474a9..ff4ba3e` 并重跑 `./scripts/check.sh`，`check-protocol-review.py --require-complete` 退出码 `0`，`validation_status = Passed`、`overall_status = Passed`（`1,064/1,064 Approved`：MQTT 3.1.1 `437/437`、MQTT 5.0 `607/607`、矩阵 `18/18`，两版 acceptance 均 `Passed`）。
   - **178 项正式发布门禁（`check-release.py`）**：生成 10 份 `F8-*` 门禁报告与 178 项独立评审，严格模式（未启用 `--allow-partial`）退出码 `0`：`validation_status = Passed`、`overall_status = Passed`、`normative_status = Passed`、`derived_aggregates.UN-008 = Passed`、`178/178 approved`。
 
+### 2026-11-30 `v0.1.0` 正式发布版本升级复签记录
+
+- **版本与零源码差异核验（`00b4d00`）**：将 `Cargo.toml`、`Cargo.lock`（11 个 workspace 包）、`README.md`、`docs/getting-started.md`、`contracts/README.md`、`.agents/skills/modorch-mqtt-development/SKILL.md`、`docs/remaining-work.md` 与 `docs/f6-f7-closure-plan.md` 同步升级至 **`0.1.0`**，`git diff ff4ba3e..00b4d00 -- crates/ examples/` 确认零 `.rs` 代码变更；新受控输入指纹为 `source_digest = 6308c40349055f01b3fced52c3e0e36dda611b3b84d84a883d2e04a0b233dcf0`。
+- **新版本全量实测与外部回归（`00b4d00`）**：
+  - 远端 GitHub Actions `Experimental broker checks` Run `46357910929`（`headSha = 00b4d000aa6f427000b6639e69251bc3b5b4b980`）全绿通过，制品已归档至 `validation/2026-11-30-v0.1.0-evidence/remote-ci/`。
+  - 本地重跑全套构建与测试：`workspace.log`（251/251 Rust 测试通过）、`./scripts/check.sh`、`cargo doc -D warnings`、宿主/TOML/Storage/SIGKILL 冒烟、`preflight.py`、Rust `1.85.0` MSRV、`--no-default-features`、安全测试、Paho 2.1.0（3.1.1 TCP / TLS / MQTT5 TCP & WS）及 `benchmark.py --profile release --clients 1 10 32` 全部通过（`tls-auth-storage` QoS2 在 1/10/32 客户端下分别为 `84.80/63.41/39.50 msg/s`、`p99 = 9.17/104.67/514.61 ms`、`peak RSS = 29,644/127,980/149,612 KiB`）。
+  - 独立集成 Agent（`independent-agent-2026-11-30`）在隔离外部工程显式锁定 `modorch-mqtt = "=0.1.0"` 复跑 `integration`（`0.31s`）、`lifecycle`（`0.33s`）与 `faults`（`0.64s`）全部通过。
+  - 在零 `.rs` 代码与向量契约变更的前提下，延续 `ff4ba3e` 基线的 600s `load-soak-release-600s.json` 与 `modorch`/`magicCommon` 跨实现 Topic 向量实测结论。
+- **独立评审与双严格门禁结论（评审者 `independent-reviewer-2026-11-30-v010` vs 产证者 `antigravity-implementer-2026-11-30-v010`）**：
+  - **F67-07 Round 5 协议复签**：独立重跑 `./scripts/check.sh` 并核验 8 份受控变更输入，`check-protocol-review.py --require-complete` 退出码 `0`、`overall_status = Passed`（`1,064/1,064 Approved`）。
+  - **178 项正式发布门禁（`check-release.py`）**：严格模式（未使用 `--allow-partial`）退出码 `0`：`Release Passed; normative Passed; 178/178 approved`（`derived_aggregates.UN-008 = Passed`）。
+
 此前一轮为“同号双向 QoS2 故障交叉与正 TTL 收口”。清理前记录的历史结果为：
 
 | 检查 | 历史结论 |
@@ -296,7 +308,7 @@ V-01 中已复现的独立连接 PING 被无关 Store 提交阻塞及故障夹�
 | 受控规范输入 | 437 | 607 |
 | 表格行检查 | 339 | 505 |
 | TargetedEvidence 限定映射 | 190 | 281 |
-| 真实独立批准（绑定 `ff4ba3e` / `fbfdaa85…`） | 437 | 607 |
+| 真实独立批准（绑定 `00b4d00` `0.1.0` / `6308c403…`） | 437 | 607 |
 
 合计 18 个有限矩阵、222 个组合、1,064 个评审对象：1,044 个规范输入 + 18 个矩阵 + 两版 acceptance。844 个表格行检查位于对象内部。当前精确要求以[协议契约](../../contracts/protocol-review.json)为准，不用计数推断未实现功能。
 
@@ -321,7 +333,7 @@ V-01 中已复现的独立连接 PING 被无关 Store 提交阻塞及故障夹�
 
 ## 仍待收口与保留边界
 
-- **当前已通过基线（`ff4ba3e` / `source_digest fbfdaa85…`）**：F6（437/437）与 F7（607/607）+ 18 矩阵/222 组合 Round 4 协议复签通过（1,064/1,064）；Linux (`linux-x86_64`) `mqtt311-tcp-tls-sqlite` 正式发布门禁 178/178 通过（`UN-008 Passed`）。受控输入后续再变更时须重新生成评审包并复签。
+- **当前已通过基线（`00b4d00` `0.1.0` / `source_digest 6308c403…`）**：F6（437/437）与 F7（607/607）+ 18 矩阵/222 组合 Round 5 协议复签通过（1,064/1,064）；Linux (`linux-x86_64`) `mqtt311-tcp-tls-sqlite` 正式发布门禁 178/178 通过（`UN-008 Passed`）。受控输入后续再变更时须重新生成评审包并复签。
 - **显式延后/排除边界**：`macOS` / `Windows` 运行验收、真实硬件断电（`hardware-power-loss`）、多文件系统真机矩阵（`filesystem-matrix`）在本 Linux 发布配置中显式延后；`MQTT5`、`WebSocket`、`Bridge` 处于 `mqtt311-tcp-tls-sqlite` 发布配置之外；F7 11 项 Enhanced Authentication 条件输入维持明确不支持边界。
 - **运维与历史说明**：`StorageProviderConfig.timeout` 设为 `2s` 且开启 SQLite `FULL/DELETE` 同步刷盘时，若宿主机发生超过 2s 的瞬时磁盘 fsync 卡顿，Core 会按 fail-closed 契约中止本代（如 `attempt2` 实测所示），生产慢盘环境应结合盘阵性能调整存储超时配置。V-01 历史无阶段日志失败继续保留为归因限制。
 
