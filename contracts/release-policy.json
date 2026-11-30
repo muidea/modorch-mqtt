@@ -1,7 +1,41 @@
 {
   "version": 1,
   "profile": "mqtt311-tcp-tls-sqlite",
-  "claim": "MQTT3.1.1 TCP/TLS/SQLite strict release. MQTT5, WebSocket and Bridge are outside this profile. Policy is a conservative release target, not a claim of existing support.",
+  "claim": "MQTT3.1.1 TCP/TLS/SQLite strict release for linux-x86_64. MQTT5, WebSocket, Bridge, macOS/Windows runtime, hardware power-loss and multi-filesystem lab tests are explicitly deferred/out of scope for this release profile.",
+  "deferred_out_of_scope": [
+    {
+      "id": "macos",
+      "reason": "No macOS execution runner or hardware verification environment; deferred out of this Linux release profile."
+    },
+    {
+      "id": "windows",
+      "reason": "No Windows execution runner or hardware verification environment; deferred out of this Linux release profile."
+    },
+    {
+      "id": "hardware-power-loss",
+      "reason": "Requires physical power-cut hardware testbed; simulation cannot substitute and real hardware test is deferred."
+    },
+    {
+      "id": "filesystem-matrix",
+      "reason": "Requires multi-filesystem hardware storage matrix testbed; deferred out of this release profile."
+    },
+    {
+      "id": "mqtt5",
+      "reason": "Outside the conservative mqtt311-tcp-tls-sqlite release target."
+    },
+    {
+      "id": "websocket",
+      "reason": "Optional experimental transport outside the mqtt311-tcp-tls-sqlite release target."
+    },
+    {
+      "id": "bridge",
+      "reason": "Optional experimental Bridge outside the mqtt311-tcp-tls-sqlite release target."
+    },
+    {
+      "id": "enhanced-auth",
+      "reason": "Explicitly unsupported; CONNECT AUTH properties and AUTH packets are rejected."
+    }
+  ],
   "gates": {
     "F8-BUILD": [
       "workspace",
@@ -37,14 +71,10 @@
     ],
     "F8-RECOVERY": [
       "sigkill",
-      "capacity-peak",
-      "hardware-power-loss",
-      "filesystem-matrix"
+      "capacity-peak"
     ],
     "F8-PLATFORMS": [
-      "linux",
-      "macos",
-      "windows"
+      "linux"
     ],
     "F8-TOPIC-CROSSIMPL": [
       "modorch",
@@ -66,8 +96,8 @@
     "F8-INTEROP": "rumqttc与Paho TCP/TLS及完整协议故障互操作矩阵。",
     "F8-SECURITY": "Auth/ACL、TLS、命名空间、资源攻击与独立安全审查。",
     "F8-PERFORMANCE": "TLS/Auth/Storage/QoS2数据、长期RSS、慢消费者、高负载退出及基于测量的SLO评审。",
-    "F8-RECOVERY": "SIGKILL、容量与恢复峰值、真实硬件断电及文件系统矩阵；模拟不能替代断电。",
-    "F8-PLATFORMS": "Linux/macOS/Windows实际执行证据；编译不代替运行。",
+    "F8-RECOVERY": "SIGKILL、容量与恢复峰值真实执行证据；真实硬件断电与多文件系统真机矩阵无实验环境且禁止模拟替代，在本发布目标中显式延后。",
+    "F8-PLATFORMS": "Linux (linux-x86_64) 实际执行证据（本地与远端 CI）；macOS 与 Windows 运行验收在本发布目标中显式延后。",
     "F8-TOPIC-CROSSIMPL": "固定JSON向量由Modorch及magicCommon真实消费，不能只比较匹配器实现。",
     "F8-REMOTE-CI": "远端CI不可变run URL/commit及原始归档，工作流定义不计作执行。",
     "F8-INDEPENDENT-AGENT": "独立Agent接入、生命周期和故障场景的真实命令、diff及报告；fixture replay不替代。"

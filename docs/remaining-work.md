@@ -1,6 +1,6 @@
 # 剩余需求与验收边界
 
-更新日期：2026-11-16。当前各主要功能路径已有实验实现，完整协议与生产发布仍为 **Partial**。本页只保留当前结论；历轮验证过程材料已按用户要求清理，汇总结论见[最终验证与收口记录](validation/README.md)。
+更新日期：2026-11-30。当前各主要功能路径已有实验实现；`F67-07`/`F67-08` 曾于 2026-11-16 在 `f9474a9`（结论记录于 `d0ae55f`）结项，随后 2026-11-17 提交（`8cb079a`、`792c51e`、`ebc502e`）及 2026-11-30 发布策略与文档更新改变了受控输入，旧复签已失效。当前正推进 **Round 4 协议复签**与 **`linux-x86_64` 正式发布门禁（178 项）** 评审；**在严格门禁实际通过前，新输入上尚无有效批准，整体仍为 Partial**。本页只保留当前结论；历轮验证过程材料已按用户要求清理，汇总结论见[最终验证与收口记录](validation/README.md)。
 
 需求依据为[完整设计](modorch_mqtt_broker_full_design_0.0.3.md) §11–§15、§30–§59；当前能力见[可选功能](optional-features.md)及[契约](../contracts/README.md)。F6/F7 后续执行按[待收口计划与跟踪清单](f6-f7-closure-plan.md)推进，任务编号、交付物、具体缺口模板及完成标准在该计划维护。
 
@@ -8,11 +8,11 @@
 
 | 项目 | 当前状态与剩余工作 | 跟踪入口 |
 |---|---|---|
-| F6 / MQTT 3.1.1 | 437 个规范输入、339 表格行、190 个限定映射；实现侧 **F67-01—06** 已完成。F67-07 第 2 轮独立复审在输入 `46ae2010…`（提交 `c367fa4`）上 437/437 Approved，`mqtt311:acceptance` 为 Passed，严格门禁通过。本页同步后需要做一次只涉及文档的复签；复签通过后 F67-08 结项 | F67-07、08 |
-| F7 / MQTT5 | 607 个规范输入、505 表格行、281 个限定映射；第 1 轮评审登记的 `F67-G002`—`G012`（其中 `F67-G006` 为代码缺陷）已修复或补测。第 2 轮在输入 `46ae2010…` 上 607/607 Approved，`mqtt5:acceptance` 为 Passed，严格门禁通过。同样需要文档复签 | F67-07、08 |
+| F6 / MQTT 3.1.1 | 437 个规范输入、339 表格行、190 个限定映射；实现侧 **F67-01—06** 已完成。曾于 2026-11-16 在 `f9474a9`（结论 `d0ae55f`）完成 Round 3 文档复签并结项 F67-08；因 2026-11-17 三次代码提交及 2026-11-30 策略文档调整改变了受控输入，旧批准失效，当前正推进 Round 4 复签（通过前无有效批准） | F67-07、08 |
+| F7 / MQTT5 | 607 个规范输入、505 表格行、281 个限定映射；第 1 轮评审登记的 `F67-G002`—`G012` 已闭环并在 `f9474a9`（`d0ae55f`）完成 Round 3 复签。因受控输入后续变更，当前正推进 Round 4 增量复签（通过前无有效批准） | F67-07、08 |
 | Enhanced Authentication / AUTH | 当前明确不支持，11 项 UnsupportedConditional；CONNECT 携带 0x15/0x16 以及 AUTH 报文的拒绝行为现已有日志内测试（`F67-G012`）。这不是自动新增的必做功能，启用时另立开发任务 | F67-01、03、06、07 |
-| 生产 SLO | 按用户选择保留；长期 RSS、代表性连接/吞吐/P99、退出/恢复时限及宿主构建 Profile 需另测 | 独立容量验收 |
-| 外部发布验收 | magicCommon、远端 CI、跨平台/文件系统、硬件断电及独立安全/性能/接入/发布材料待真实执行 | [发布流程](release.md) |
+| 生产 SLO | 正通过 `load-soak.py`（`--profile release`, 600s）与 `benchmark.py` 执行 `linux-x86_64` 长时稳定性及显式 SLO 门禁实测，待独立评审签字 | 独立容量验收 |
+| 外部发布验收 | 按修订后的 `linux-x86_64` 发布策略推进 `F8-BUILD/COMPAT/INTEROP/SECURITY/PERFORMANCE/RECOVERY(sigkill,capacity-peak)/PLATFORMS(linux)/TOPIC-CROSSIMPL/REMOTE-CI/INDEPENDENT-AGENT` 实测与独立评审；macOS/Windows、真实硬件断电与多文件系统矩阵显式延后 | [发布流程](release.md) |
 | magicDataHub 工具 M0/M1 | 23用例/9内部范围、十二份schema/56种事件，连接/Retained/Topic、恢复v3、FLOW、双订阅者FANOUT、双向同号DUPLEX和混合QoS MIXED的选定证据已具备；完整映射/证据模型、Oracle充分性、资产闭包与干净CI仍待 | magicDataHub 的 `tools/mqtt-broker-validation/remaining-work.md` |
 | V-01 历史归因 | 无阶段日志的历史失败不能全部唯一重建；保留为归因限制，出现新反例时记录完整现场，不靠重复通过关闭 | [最终异常结论](validation/README.md#capacity) |
 

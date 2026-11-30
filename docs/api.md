@@ -38,7 +38,7 @@ Core 用 `MqttError` 区分配置、协议、授权、容量、存储与连接�
 
 ## 扩展接口
 
-Auth DTO 在 API crate 中，通过指定 Provider 完成连接认证、订阅/发布授权和 Will Grant。Storage 使用 `StoreEnvelope/StoreResult` 以及宿主私有 capability；业务组件不能取得该 capability。Admin 提供有界分页/统计/条件断连与内存审计；Metrics 提供周期采样和固定标签文本，均没有默认 HTTP 入口；可显式装配独立 HTTP Module 和持久审计。装配见[安全与运维](security-and-operations.md)、[存储协议](storage.md)。
+Auth DTO 在 API crate 中，通过指定 Provider 完成连接认证、订阅/发布授权和 Will Grant。Storage 使用 `StoreEnvelope/StoreResult` 以及宿主私有 capability；业务组件不能取得该 capability。Admin 提供有界分页/统计/条件断连、连接事件诊断与 Topic 过滤器/匹配/Retained/活跃主题查询及管理发布能力与内存审计；Metrics 提供周期采样和固定标签文本，均没有默认 HTTP 入口；可显式装配独立 HTTP Module 和持久审计。装配见[安全与运维](security-and-operations.md)、[存储协议](storage.md)与[可选功能](optional-features.md)。
 
 
 ## TOML装配

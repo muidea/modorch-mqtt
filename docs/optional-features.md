@@ -81,10 +81,13 @@ Facade `http` 导出独立 `HttpFactory`；显式配置回环监听、32..256字
 |---|---|
 | GET `/v1/stats` | BrokerStatus JSON |
 | GET `/v1/clients` | `after`、`limit`，有界分页 |
-| GET `/v1/session` | `client_id` |
+| GET `/v1/session` | `client_id`（含 `peer_addr`、`protocol_level`、`keep_alive`、`connected_at_ms` 诊断字段） |
 | GET `/v1/subscriptions` | `client_id`、`after`、`limit` |
+| GET `/v1/events` | `limit`，返回近期连接/会话诊断事件列表 `{"items": [...]}` |
 | POST `/v1/disconnect` | `client_id`、`connection_id`；代际连接 fencing |
 | GET `/metrics` | 显式绑定 MetricsHandle 的 Prometheus 文本 |
+
+进程内 `AdminRequest` / `AdminReply` 另提供主题与保留消息管理控制能力：`ListEvents`、`ListTopicFilters`、`MatchTopic`、`ListRetained`、`GetRetained`、`DeleteRetained`、`ListActiveTopics`、`AdminPublish`（以及会话详情中的 `peer_addr`、`protocol_level`、`keep_alive`、`connected_at_ms`）；上述主题管理操作仅通过进程内 Admin 接口提供，当前 HTTP 路由仅新增暴露 `GET /v1/events`。
 
 查询参数按 URL 编码；单请求后关闭连接，不接受请求体、Transfer-Encoding、重复/未知参数。Header 限8192字节/32项，分页1..256，JSON编码不分配中间Value树，响应上限1MiB，超限返回413并要求减小分页。503 可能意味着未执行或结果不确定；条件断连应携原 connection_id 核对，不能推断回滚。TOML 不含 Bearer/Bridge 凭据、Provider内部策略或审计数据库配置，由宿主构建这些 Factory。
 

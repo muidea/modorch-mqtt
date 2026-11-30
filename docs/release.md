@@ -4,7 +4,7 @@
 
 ## 受控范围与清单
 
-当前保守发布目标为 `mqtt311-tcp-tls-sqlite`，要求Linux/macOS/Windows运行、硬件断电和文件系统、安全、性能、远端CI及独立Agent报告。这个目标不是现有支持声明；MQTT5、WebSocket、Bridge在此配置范围外。改变发布目标应审查并修改受控策略和工具，不能在证据文件中临时豁免。
+当前保守发布目标为 `mqtt311-tcp-tls-sqlite`（`linux-x86_64`），要求Linux运行（本地与远端CI）、SIGKILL与容量恢复峰值、安全、性能、跨实现向量、远端CI及独立Agent报告。这个目标不是现有支持声明；macOS/Windows运行、真实硬件断电、多文件系统真机矩阵以及MQTT5、WebSocket、Bridge、Enhanced Authentication在本发布配置范围外并显式延后。改变发布目标应审查并修改受控策略和工具，不能在证据文件中临时豁免。
 
 - [项目MUST](../contracts/project-must.json)：设计§15的21项及Core TOML合同，精确测试/源码映射只标TargetedEvidence。
 - [规范原文索引](../contracts/mqtt311-text.json)：117段正文和列表项，覆盖140个编号。完整保留段落，正文 `MQTT-3.3.1.-1` 显式对应清单 `MQTT-3.3.1-1`；原文不改写。跨段续文与结构表仍在[审计清单](../contracts/mqtt311-audit.json)，关键词提取不等于语义审核。
@@ -70,7 +70,7 @@ python3 scripts/check-release.py \
 }
 ```
 
-每域`checks`的ID必须与策略精确相等。未运行保留NotRun；Approved评审夹带Failed/NotRun检查会被拒绝。性能报告须含环境、Broker配置、测量方法、原始采样、阈值及依据；短loopback实验不能批准长运行/生产SLO。断电、跨平台、magicCommon、远端CI和独立Agent各自需要真实执行材料。
+每域`checks`的ID必须与策略精确相等。未运行保留NotRun；Approved评审夹带Failed/NotRun检查会被拒绝。性能报告须含环境、Broker配置、测量方法、原始采样、阈值及依据；短loopback实验不能批准长运行/生产SLO。SIGKILL/容量恢复、Linux本地与CI、magicCommon、远端CI和独立Agent各自需要真实执行材料；macOS/Windows、真实硬件断电与多文件系统矩阵在本发布目标中显式延后，不宣称已验证。
 
 门禁核验来源摘要、精确Passed测试、所有必选ID、评审身份分离、报告检查和原始文件摘要；拒绝路径穿越、外部符号链接、重复JSON键、删项、自评、循环引用及陈旧证据。全部适用规范批准后`normative_status`可为Passed，全部178项满足后`overall_status`可为Passed；工具测试中的合成Passed用例不计入项目能力。
 
