@@ -1,8 +1,8 @@
 # modorch-mqtt
 
-基于 Modorch-RS 0.0.3 的可嵌入式 MQTT Broker 库。当前版本为 **0.1.0-alpha.1 / MQTT 3.1.1 QoS0/1/2 实验实现**，已实现 F0–F3 子集、F4 EventHub 集成及 F5 的认证/运维与 SQLite 持久化实验扩展，以及 F6 双向 QoS2 状态机和可选 MQTT5/WebSocket/Bridge 功能；尚不声明完整 MQTT 3.1.1 符合性。
+基于 Modorch-RS 0.0.3 的可嵌入式 MQTT Broker 库。当前版本为 **0.1.0**：核心 `linux-x86_64` `mqtt311-tcp-tls-sqlite` 目标已具备完整 QoS 0/1/2、Auth/ACL、TLS、SQLite 持久化恢复、EventHub 集成与 TOML 装配能力（在 `ff4ba3e` 基线上已通过 F6/F7 协议验收与 178 项发布门禁，当前 `0.1.0` 版本号变更正在完成复签闭环）。macOS/Windows 运行、真实硬件断电与多文件系统矩阵在本正式版目标中显式延后；MQTT5、WebSocket 与 Bridge 为可选实验扩展且在正式发布配置范围之外，Enhanced Authentication 明确不支持。
 
-当前实现、最近测试结论及归档范围见[最终验证与收口记录](docs/validation/README.md)。完整规范与生产发布仍待独立验收。
+当前实现、最近测试结论及归档范围见[最终验证与收口记录](docs/validation/README.md)。
 
 宿主拥有 Tokio、Application、EventHub 和退出机制。Bundle 只注册 Factory，宿主显式启用组件；Core 不创建第二个 Application/Hub，监听和每个连接均由宿主 TaskScheduler 监督。
 

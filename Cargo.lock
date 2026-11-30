@@ -130,7 +130,7 @@ dependencies = [
 
 [[package]]
 name = "durable-broker"
-version = "0.1.0-alpha.1"
+version = "0.1.0"
 dependencies = [
  "getrandom 0.3.4",
  "modorch",
@@ -156,7 +156,7 @@ dependencies = [
 
 [[package]]
 name = "existing-modorch-server"
-version = "0.1.0-alpha.1"
+version = "0.1.0"
 dependencies = [
  "modorch",
  "modorch-mqtt",
@@ -419,7 +419,7 @@ dependencies = [
 
 [[package]]
 name = "modorch-mqtt"
-version = "0.1.0-alpha.1"
+version = "0.1.0"
 dependencies = [
  "bytes",
  "modorch",
@@ -437,7 +437,7 @@ dependencies = [
 
 [[package]]
 name = "modorch-mqtt-api"
-version = "0.1.0-alpha.1"
+version = "0.1.0"
 dependencies = [
  "bytes",
  "serde",
@@ -446,7 +446,7 @@ dependencies = [
 
 [[package]]
 name = "modorch-mqtt-auth"
-version = "0.1.0-alpha.1"
+version = "0.1.0"
 dependencies = [
  "argon2",
  "bytes",
@@ -458,7 +458,7 @@ dependencies = [
 
 [[package]]
 name = "modorch-mqtt-bridge"
-version = "0.1.0-alpha.1"
+version = "0.1.0"
 dependencies = [
  "bytes",
  "modorch",
@@ -470,7 +470,7 @@ dependencies = [
 
 [[package]]
 name = "modorch-mqtt-core"
-version = "0.1.0-alpha.1"
+version = "0.1.0"
 dependencies = [
  "bytes",
  "futures-util",
@@ -490,7 +490,7 @@ dependencies = [
 
 [[package]]
 name = "modorch-mqtt-extensions"
-version = "0.1.0-alpha.1"
+version = "0.1.0"
 dependencies = [
  "httparse",
  "modorch",
@@ -505,7 +505,7 @@ dependencies = [
 
 [[package]]
 name = "modorch-mqtt-storage"
-version = "0.1.0-alpha.1"
+version = "0.1.0"
 dependencies = [
  "bytes",
  "modorch",
@@ -752,7 +752,7 @@ checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
 
 [[package]]
 name = "secure-modorch-server"
-version = "0.1.0-alpha.1"
+version = "0.1.0"
 dependencies = [
  "argon2",
  "getrandom 0.3.4",
@@ -890,7 +890,7 @@ dependencies = [
 
 [[package]]
 name = "standalone-broker"
-version = "0.1.0-alpha.1"
+version = "0.1.0"
 dependencies = [
  "modorch",
  "modorch-mqtt",

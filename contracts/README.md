@@ -1,6 +1,6 @@
 # QoS0/1/2、安全运维与持久化实验实现契约
 
-适用本仓库 `0.1.0-alpha.1`，依赖 Modorch-RS `0.0.3 / 336ba20196044e1b81fb2ca297a18b5e258a5800`。完整设计列出全部未来 MUST；本表只声明当前子集的可观察行为。[验证结论摘要](../docs/validation/README.md#implementation)须与源码/测试一起阅读，测试存在不等于已运行。
+适用本仓库 `0.1.0`，依赖 Modorch-RS `0.0.3 / 336ba20196044e1b81fb2ca297a18b5e258a5800`。完整设计列出全部未来 MUST；本表只声明当前子集的可观察行为。[验证结论摘要](../docs/validation/README.md#implementation)须与源码/测试一起阅读，测试存在不等于已运行。
 
 | 设计条款 | 当前范围 | 测试（除注明外位于 Core `src/tests.rs`） |
 |---|---|---|

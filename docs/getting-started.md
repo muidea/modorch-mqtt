@@ -1,6 +1,6 @@
 # 开始使用
 
-当前为 `0.1.0-alpha.1`，提供 MQTT 3.1.1 QoS0/1/2 实验实现。完整规范符合性、MQTT5、WebSocket、Bridge 和生产容量尚未验收。Rust 最低版本为 1.85，Edition 2024。
+当前为 `0.1.0`，面向 `linux-x86_64` 提供 MQTT 3.1.1 QoS0/1/2、TLS、Auth/ACL 与 SQLite 持久化能力；macOS/Windows、真实硬件断电与多文件系统矩阵显式延后，MQTT5、WebSocket、Bridge 处于正式发布范围之外。Rust 最低版本为 1.85，Edition 2024。
 
 ## 已有 Modorch 宿主
 
