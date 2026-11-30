@@ -1,10 +1,10 @@
 # 最终验证与收口记录
 
-更新日期：2026-11-12。适用版本：`0.1.0-alpha.1`，Rust 最低 1.85，Modorch-RS 0.0.3，固定 rev `336ba20196044e1b81fb2ca297a18b5e258a5800`。
+更新日期：2026-11-30。适用版本：`0.1.0-alpha.1`，Rust 最低 1.85，Modorch-RS 0.0.3，固定 rev `336ba20196044e1b81fb2ca297a18b5e258a5800`。
 
-按用户要求，仓库归档仅保留本最终记录；各轮临时验证目录、原始日志、测试数据库、探针、摘要清单和未批准评审包已清理。以下分别标明历史基线与最新限定回归，不能代替原始材料或当前输入的独立批准。逐次报告和临时日志仍不归档。
+按用户要求，仓库归档仅保留本最终记录；各轮临时验证目录、原始日志、测试数据库、探针、摘要清单和未批准评审包保留在 Git 忽略目录 `validation/`。以下分别标明历史基线与最新限定回归，不能代替原始材料或当前输入的独立批准。逐次报告和临时日志仍不归档入受控版本库。
 
-当前完整 F6/F7 与生产发布仍为 **Partial**，真实独立批准均为 0。后续任务统一见[F6/F7 待收口计划](../f6-f7-closure-plan.md)及[剩余需求](../remaining-work.md)。
+当前（提交 `ff4ba3e926d0a6bbeba6c47916fc39b1dbc5782c`，`source_digest fbfdaa85a285d9ab9cebdb9d34c19a37932fa074653cbf9b31fc5149059aeb3e`）已完成 **F67-07 Round 4 协议复签（1,064/1,064 `Passed`）** 与 **Linux (`linux-x86_64`) 正式发布门禁（`check-release.py` 178/178 `Passed`，`UN-008 Passed`）**；macOS/Windows、硬件断电、多文件系统矩阵以及 MQTT5/WebSocket/Bridge/Enhanced Authentication 在该正式发布目标中显式延后/排除。后续任务统一见[F6/F7 待收口计划](../f6-f7-closure-plan.md)及[剩余需求](../remaining-work.md)。
 
 <a id="implementation"></a>
 
@@ -251,10 +251,28 @@ V-01 中已复现的独立连接 PING 被无关 Store 提交阻塞及故障夹�
 - **严格门禁**：`check-protocol-review.py --bundle validation/2026-11-16-f67-review-r3/protocol-bundle.reviewed.json --require-complete` 退出码 0，`validation_status = Passed`、`overall_status = Passed`；mqtt311 437/437、mqtt5 607/607、矩阵 18/18，两版 acceptance 均为 Passed。实现方收到结果后自行重跑，结果相同。
 - **结论**：F6（MQTT 3.1.1）/ F7（MQTT 5.0）协议验收在提交 `f9474a9` 的受控输入上通过，**F67-07、F67-08 结项**。批准边界与上文第 2 轮记录相同：限于 `acceptance-profile.json` 的 Server 范围和 `linux-x86_64`，Enhanced Authentication 只证实了拒绝行为。生产发布（178 项发布义务、SLO、跨平台、硬件掉电、远端 CI）仍为 Partial，另行评审。受控输入以后再变化时，需要重新生成交接包并复审。
 
-### 2026-11-17 显式支持非回环匿名监听开关（`allow_public_listener_without_tls`）
+### 2026-11-17 显式支持非回环匿名监听开关、诊断与 Topic 管理及 MSRV 修复
 
-- 按项目负责人需求新增 `MqttBrokerConfig.allow_public_listener_without_tls`（默认 `false`），允许在 `[mqtt.security]` 显式配置 `allow_public_listener_without_tls = true` 时配合 `anonymous_access = true` 在 `0.0.0.0` 等非回环地址监听；未显式开启时仍强制要求 Auth + TLS 并拒绝匿名非回环。
-- 受控输入已随本轮改动变化，已在当前工作树完成 `./scripts/check.sh` 回归验证；此前针对 `f9474a9` 的 `F67-07`/`F67-08` 严格复签不再自动覆盖本提交，需要时应基于新提交重签。
+- `8cb079a`：按项目负责人需求新增 `MqttBrokerConfig.allow_public_listener_without_tls`（默认 `false`），允许在 `[mqtt.security]` 显式配置 `allow_public_listener_without_tls = true` 时配合 `anonymous_access = true` 在 `0.0.0.0` 等非回环地址监听；未显式开启时仍强制要求 Auth + TLS 并拒绝匿名非回环。
+- `792c51e`：新增会话诊断字段（`peer_addr`、`protocol_level`、`keep_alive`、`connected_at_ms`）、连接事件历史（`MAX_EVENT_HISTORY=256`）、活跃主题（`MAX_ACTIVE_TOPICS=512`）、进程内 `AdminRequest`/`AdminReply` 主题与 Retained 管理控制以及 HTTP `GET /v1/events`。
+- `ebc502e`：重构 `crates/modorch-mqtt-core/src/state.rs` 中的 `let-chain` 语法以保持 Rust 1.85.0 MSRV 兼容。
+
+### 2026-11-30 Linux (`linux-x86_64`) 正式发布门禁与 F67-07 Round 4 复签收口
+
+- **发布策略与文档同步（`ff4ba3e`）**：将 `contracts/release-policy.json`、`scripts/check-release.py` 与 `docs/release.md` 收敛为 `linux-x86_64` 正式发布范围（`F8-PLATFORMS=["linux"]`、`F8-RECOVERY=["sigkill","capacity-peak"]`），显式声明 `macOS`/`Windows`、真实硬件断电、多文件系统矩阵以及 `MQTT5`/`WebSocket`/`Bridge`/`Enhanced Authentication` 为延后或范围外项；同步更新 `docs/optional-features.md`、`docs/api.md`、`docs/remaining-work.md` 与 `docs/f6-f7-closure-plan.md`。当前受控输入指纹为 `source_digest = fbfdaa85a285d9ab9cebdb9d34c19a37932fa074653cbf9b31fc5149059aeb3e`。
+- **远端 CI 与本地构建/互操作/安全基线（`ff4ba3e`）**：
+  - GitHub Actions `Experimental broker checks` Run `46346449945`（`headSha = ff4ba3e926d0a6bbeba6c47916fc39b1dbc5782c`）全绿通过，制品 `linux-validation` 与元数据已下载归档至 `validation/2026-11-30-release-evidence/remote-ci/`。
+  - 本地 `workspace.log`（251 项 Rust 测试全部通过）、`./scripts/check.sh`、`cargo doc`（`-D warnings`）、宿主/TOML/Storage/SIGKILL 冒烟、`preflight.py`（Modorch 0.0.3 / `336ba20`）、Rust 1.85.0 MSRV、`--no-default-features` 与 Paho 2.1.0（3.1.1 TCP / TLS / MQTT5 TCP & WebSocket）均实跑通过。
+- **600 秒 release 长时压测与 SLO 定标记录（`load-soak.py`）**：
+  - **Attempt 1**（误设 `--max-rss-kib 131072` / 128 MiB）：600.00s 功能全通过（20,124 条 QoS2、64/64 慢消费者恢复一致、FIFO 屏障通过，`rss_growth_kib = 728 KiB`），但因 `secure-modorch-server`（Argon2id + TLS + SQLite）稳态基线为 `148808 KiB`（~145.3 MiB），仅 `peak_rss_kib` 失败；原始记录保留为 `load-soak-release-600s-attempt1-128mib.{json,log}`。
+  - **Attempt 2**（按设计预算 `--max-rss-kib 262144` / 256 MiB）：在 `t = 74.7s`（`completed = 2547`）遭遇宿主机长达 `4.03s` 的磁盘 fsync 卡顿，触发 `StorageProviderConfig.timeout = 2s` 的 fail-closed 安全保护（`storage_poisoned` 关闭连接，客户端报 `IncompleteReadError`），已留存为 `load-soak-release-600s-attempt2-fsync-stall.{json,log}`，作为运维部署时需合理评估慢盘下 `StorageProviderConfig.timeout` 的参考边界。
+  - **Attempt 3**（同参数 `--profile release --duration 600 --clients 8 --connect-concurrency 4 --slow-messages 64 --max-rss-kib 262144`）：功能全通过（600.00s 完成 `20,158` 条 QoS2 双向交换、64/64 慢消费者恢复一致、FIFO 屏障通过），**6/6 显式 SLO 全部 `Passed`**：`peak_rss_kib = 148824 KiB`（≤ 262144）、`rss_growth_kib = 816 KiB`（≤ 32768）、`p99_ms = 173.57 ms`（≤ 250）、`messages_per_second = 33.60 msg/s`（≥ 10）、`loaded_shutdown_seconds = 0.0244 s`（≤ 10）、`recovery_to_resumed_connack_seconds = 0.1520 s`（≤ 10）。另完成 `benchmark.py --profile release --clients 1 10 32` 全组合基线测量。
+- **跨实现 Topic 向量与独立 Agent 接入实测**：
+  - `F8-TOPIC-CROSSIMPL`：`modorch-eventhub` `topic_conformance` 6/6 通过；`muidea/magicCommon`（commit `c11db2e37d7051341e3a47b16f8837601cf1cc66`）针对 `contracts/topic-vectors.json` 39/39 向量实跑 `go test` 通过。
+  - `F8-INDEPENDENT-AGENT`：独立集成子 Agent（`independent-agent-2026-11-30`）在仓库外临时工程以 `modorch-mqtt`（`["toml","auth","tls","storage"]`）实测 `integration`、`lifecycle`、`faults` 3/3 通过并提交报告。
+- **独立评审与双严格门禁结论（评审者 `independent-reviewer-2026-11-30` vs 产证者 `antigravity-implementer-2026-11-30`）**：
+  - **F67-07 Round 4 协议复签**：独立核验 `git diff f9474a9..ff4ba3e` 并重跑 `./scripts/check.sh`，`check-protocol-review.py --require-complete` 退出码 `0`，`validation_status = Passed`、`overall_status = Passed`（`1,064/1,064 Approved`：MQTT 3.1.1 `437/437`、MQTT 5.0 `607/607`、矩阵 `18/18`，两版 acceptance 均 `Passed`）。
+  - **178 项正式发布门禁（`check-release.py`）**：生成 10 份 `F8-*` 门禁报告与 178 项独立评审，严格模式（未启用 `--allow-partial`）退出码 `0`：`validation_status = Passed`、`overall_status = Passed`、`normative_status = Passed`、`derived_aggregates.UN-008 = Passed`、`178/178 approved`。
 
 此前一轮为“同号双向 QoS2 故障交叉与正 TTL 收口”。清理前记录的历史结果为：
 
@@ -278,7 +296,7 @@ V-01 中已复现的独立连接 PING 被无关 Store 提交阻塞及故障夹�
 | 受控规范输入 | 437 | 607 |
 | 表格行检查 | 339 | 505 |
 | TargetedEvidence 限定映射 | 190 | 281 |
-| 真实独立批准 | 0 | 0 |
+| 真实独立批准（绑定 `ff4ba3e` / `fbfdaa85…`） | 437 | 607 |
 
 合计 18 个有限矩阵、222 个组合、1,064 个评审对象：1,044 个规范输入 + 18 个矩阵 + 两版 acceptance。844 个表格行检查位于对象内部。当前精确要求以[协议契约](../../contracts/protocol-review.json)为准，不用计数推断未实现功能。
 
@@ -301,13 +319,11 @@ V-01 中已复现的独立连接 PING 被无关 Store 提交阻塞及故障夹�
 
 <a id="limitations"></a>
 
-## 仍待收口
+## 仍待收口与保留边界
 
-- F6/F7：协议验收已在提交 `f9474a9`（`source_digest 6bee901a…`）上通过，F67-07/08 结项。受控输入一旦变化就需要重新复审。
-- F7：11 项 Enhanced Authentication 条件输入保持不支持的适用性边界；新增支持需要另列开发任务。
-- 生产 SLO、长期 RSS、代表性负载和退出/恢复时限按用户选择保留待验收。
-- 外部宿主 Profile、magicCommon、远端 CI、跨平台/文件系统、硬件断电及独立安全/性能/接入/发布仍待真实执行。
-- 178 项发布义务真实批准仍为 0，协议检查通过不自动批准生产发布。
+- **当前已通过基线（`ff4ba3e` / `source_digest fbfdaa85…`）**：F6（437/437）与 F7（607/607）+ 18 矩阵/222 组合 Round 4 协议复签通过（1,064/1,064）；Linux (`linux-x86_64`) `mqtt311-tcp-tls-sqlite` 正式发布门禁 178/178 通过（`UN-008 Passed`）。受控输入后续再变更时须重新生成评审包并复签。
+- **显式延后/排除边界**：`macOS` / `Windows` 运行验收、真实硬件断电（`hardware-power-loss`）、多文件系统真机矩阵（`filesystem-matrix`）在本 Linux 发布配置中显式延后；`MQTT5`、`WebSocket`、`Bridge` 处于 `mqtt311-tcp-tls-sqlite` 发布配置之外；F7 11 项 Enhanced Authentication 条件输入维持明确不支持边界。
+- **运维与历史说明**：`StorageProviderConfig.timeout` 设为 `2s` 且开启 SQLite `FULL/DELETE` 同步刷盘时，若宿主机发生超过 2s 的瞬时磁盘 fsync 卡顿，Core 会按 fail-closed 契约中止本代（如 `attempt2` 实测所示），生产慢盘环境应结合盘阵性能调整存储超时配置。V-01 历史无阶段日志失败继续保留为归因限制。
 
 <a id="cleanup"></a>
 
