@@ -27,7 +27,7 @@ let application = builder.selection(selection).build()?;
 
 ```toml
 [dependencies]
-modorch = { git = "https://github.com/muidea/modorch-rs", rev = "336ba20196044e1b81fb2ca297a18b5e258a5800" }
+modorch = { git = "https://github.com/muidea/modorch-rs", rev = "4ae5f3589306f5ec2f4b9c5a2f37a3c3c074b8b6" }
 modorch-mqtt = { path = "../modorch-mqtt/crates/modorch-mqtt" }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal"] }
 ```

@@ -1,6 +1,6 @@
 # API 与回执
 
-当前公开 API 的准确信息以 Rustdoc 为准，可运行 `cargo doc --workspace --all-features --no-deps --locked`。使用 Modorch 0.0.3 / git `336ba20196044e1b81fb2ca297a18b5e258a5800`、Skill Bundle 1.0.7，源码指纹 `94c55b12e921954eabe9008354e347e31c9b0ec2d577689ca6a18c2234a947a9`。
+当前公开 API 的准确信息以 Rustdoc 为准，可运行 `cargo doc --workspace --all-features --no-deps --locked`。使用 Modorch 0.0.3 / git `4ae5f3589306f5ec2f4b9c5a2f37a3c3c074b8b6`、Skill Bundle 1.0.7，源码指纹 `d199b66716828c8e98268f2e96e56d70e709a6926e008bd67b78304e77737b1c`。
 
 ## 注册与状态
 

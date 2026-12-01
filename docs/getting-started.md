@@ -10,11 +10,11 @@
 
 ```toml
 [dependencies]
-modorch = { git = "https://github.com/muidea/modorch-rs", rev = "336ba20196044e1b81fb2ca297a18b5e258a5800" }
+modorch = { git = "https://github.com/muidea/modorch-rs", rev = "4ae5f3589306f5ec2f4b9c5a2f37a3c3c074b8b6" }
 modorch-mqtt = { path = "../modorch-mqtt/crates/modorch-mqtt" }
 ```
 
-对应 Skill Bundle 为 1.0.7，解析源码指纹为 `94c55b12e921954eabe9008354e347e31c9b0ec2d577689ca6a18c2234a947a9`。指纹算法和允许的兼容快照由 [framework-identity.json](../.agents/skills/modorch-module-development/references/framework-identity.json) 与预检脚本维护；不要只比较 Cargo 版本字符串。
+对应 Skill Bundle 为 1.0.7，解析源码指纹为 `d199b66716828c8e98268f2e96e56d70e709a6926e008bd67b78304e77737b1c`。指纹算法和允许的兼容快照由 [framework-identity.json](../.agents/skills/modorch-module-development/references/framework-identity.json) 与预检脚本维护；不要只比较 Cargo 版本字符串。
 
 可编译的集成见 [existing-modorch-server](../examples/existing-modorch-server/src/main.rs)，它同时演示可信业务 Handler 的显式出站 Request：
 

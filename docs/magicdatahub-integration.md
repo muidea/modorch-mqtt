@@ -26,6 +26,6 @@ python3 -B scripts/verify-existing-host.py
 
 ## 依赖与验收边界
 
-宿主与本库必须解析同一 Modorch `0.0.3` Git 来源及 revision `336ba20196044e1b81fb2ca297a18b5e258a5800`，不能仅比较版本字符串。当前 magicDataHub 通过同级 path 消费业务库；本地验证不证明干净远端 CI 或可复现发布已闭合。正式消费需包含修复的真实业务提交、锁文件和源码身份一致。
+宿主与本库必须解析同一 Modorch `0.0.3` Git 来源及 revision `4ae5f3589306f5ec2f4b9c5a2f37a3c3c074b8b6`，不能仅比较版本字符串。当前 magicDataHub 通过同级 path 消费业务库；本地验证不证明干净远端 CI 或可复现发布已闭合。正式消费需包含修复的真实业务提交、锁文件和源码身份一致。
 
 宿主正式契约与验证入口以 magicDataHub 的 `docs/architecture/multi-application-composition.md`、`docs/validation.md`、`scripts/verify-mqtt-service.py` 和 `tools/mqtt-broker-validation/README.md` 为准。该黑盒工具分别验证独立与组合宿主，代表性场景通过不批准完整规范。库内 F6/F7、独立审查和发布仍按 [待收口计划](f6-f7-closure-plan.md) 与 [发布门禁](release.md) 执行；不因工具通过自动关闭。

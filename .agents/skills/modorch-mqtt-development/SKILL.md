@@ -16,7 +16,7 @@ metadata:
 ## 兼容预检
 
 1. 读取目标工程 Cargo.toml、Cargo.lock 和实际启用的 Feature。当前 Broker 为 `0.1.0`，Rust 最低 1.85 / Edition 2024。
-2. Host 与 Broker 的 Modorch 必须解析为同一个来源：`https://github.com/muidea/modorch-rs`，git rev `336ba20196044e1b81fb2ca297a18b5e258a5800`，版本 0.0.3，Contract 1.2.0 / Skill Bundle 1.0.7。当前解析源码指纹 `94c55b12e921954eabe9008354e347e31c9b0ec2d577689ca6a18c2234a947a9`。
+2. Host 与 Broker 的 Modorch 必须解析为同一个来源：`https://github.com/muidea/modorch-rs`，git rev `4ae5f3589306f5ec2f4b9c5a2f37a3c3c074b8b6`，版本 0.0.3，Contract 1.2.0 / Skill Bundle 1.0.7。当前解析源码指纹 `d199b66716828c8e98268f2e96e56d70e709a6926e008bd67b78304e77737b1c`。
 3. 使用同一项目安装的 `modorch-module-development` / `modorch-app-development` 1.0.7 执行其 `scripts/preflight.py --manifest-path Cargo.toml`，从 Cargo metadata 校验实际 API/指纹；不要依赖相邻仓库或把版本字符串相同当作身份一致。
 4. 预检不匹配、工具缺失或离线依赖不全时，记录实际限制，避免依赖未知框架 API 的实现。普通可逆改动按用户授权继续，不增加例行审批。
 

@@ -16,7 +16,7 @@ serde_json = "1"
 sha2 = "0.10"
 thiserror = "2"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "signal", "time", "sync"] }
-modorch = { git = "https://github.com/muidea/modorch-rs", rev = "336ba20196044e1b81fb2ca297a18b5e258a5800" }
+modorch = { git = "https://github.com/muidea/modorch-rs", rev = "4ae5f3589306f5ec2f4b9c5a2f37a3c3c074b8b6" }
 modorch-mqtt-api = { path = "crates/modorch-mqtt-api", version = "0.1.0" }
 modorch-mqtt-core = { path = "crates/modorch-mqtt-core", version = "0.1.0" }
 modorch-mqtt = { path = "crates/modorch-mqtt", version = "0.1.0" }
