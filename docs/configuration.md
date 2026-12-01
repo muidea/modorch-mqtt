@@ -6,7 +6,7 @@
 
 `auth` 指定 Provider 组件 ID 和 0..60s 范围内的正超时，Core 声明 required 依赖；缺少显式选择的 Provider 启动失败。`tls` 指定证书链/私钥 PEM 路径，各限 1MiB，须启用 Cargo `tls` Feature。`admin` 只在显式配置时安装 Core 管理端点，并需来源白名单。Auth/Admin/Metrics 的装配及安全边界见 [security-and-operations.md](security-and-operations.md)。
 
-Factory 先校验配置；Application build 不创建对象或监听。setup 最多 bind 尚未 listen 的 TcpSocket，所有组件 ready 后在 activate_ingress 调用 listen。局部 Listener 可能早于全 Application Ready 开始接入，与 Modorch 0.0.3 一致。
+Factory 先校验配置；Application build 不创建对象或监听。setup 最多 bind 尚未 listen 的 TcpSocket，所有组件 ready 后在 activate_ingress 调用 listen。局部 Listener 可能早于全 Application Ready 开始接入，与 Modorch 0.0.4 一致。
 
 | 字段 | 默认值 | 语义 |
 |---|---|---|

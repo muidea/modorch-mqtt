@@ -6,8 +6,8 @@
   "claim": "Implementation-side acceptance scope for MQTT3.1.1 and MQTT5. It fixes the declared protocol, role, transport, storage, features, clients and platform evidence boundaries. Complete conformance, production release and independent approval remain unclaimed.",
   "host": {
     "framework": "modorch",
-    "version": "0.0.3",
-    "revision": "4ae5f3589306f5ec2f4b9c5a2f37a3c3c074b8b6",
+    "version": "0.0.4",
+    "revision": "972f10c47086325d27373c54c808192ca61a5e45",
     "rust_version": "1.85",
     "edition": "2024"
   },

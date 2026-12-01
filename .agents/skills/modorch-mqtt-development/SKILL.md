@@ -2,7 +2,7 @@
 name: modorch-mqtt-development
 description: "在宿主 Modorch 应用中接入或修改本项目 MQTT Broker、配置可选扩展、验证 Topic/持久化/生命周期及更新能力证据时使用。"
 metadata:
-  compatibility: "Rust >= 1.85; Modorch 0.0.3, Skill Bundle 1.0.7"
+  compatibility: "Rust >= 1.85; Modorch 0.0.4, Skill Bundle 1.0.8"
   version: "1.0.5"
   author: "modorch-mqtt maintainers"
 ---
@@ -15,9 +15,9 @@ metadata:
 
 ## 兼容预检
 
-1. 读取目标工程 Cargo.toml、Cargo.lock 和实际启用的 Feature。当前 Broker 为 `0.1.0`，Rust 最低 1.85 / Edition 2024。
-2. Host 与 Broker 的 Modorch 必须解析为同一个来源：`https://github.com/muidea/modorch-rs`，git rev `4ae5f3589306f5ec2f4b9c5a2f37a3c3c074b8b6`，版本 0.0.3，Contract 1.2.0 / Skill Bundle 1.0.7。当前解析源码指纹 `d199b66716828c8e98268f2e96e56d70e709a6926e008bd67b78304e77737b1c`。
-3. 使用同一项目安装的 `modorch-module-development` / `modorch-app-development` 1.0.7 执行其 `scripts/preflight.py --manifest-path Cargo.toml`，从 Cargo metadata 校验实际 API/指纹；不要依赖相邻仓库或把版本字符串相同当作身份一致。
+1. 读取目标工程 Cargo.toml、Cargo.lock 和实际启用的 Feature。当前 Broker 为 `0.1.1`，Rust 最低 1.85 / Edition 2024。
+2. Host 与 Broker 的 Modorch 必须解析为同一个来源：`https://github.com/muidea/modorch-rs`，git rev `972f10c47086325d27373c54c808192ca61a5e45`，版本 0.0.4，Contract 1.2.0 / Skill Bundle 1.0.8。当前解析源码指纹 `c08ac09f8beb796b4feb08dfe39a80cf9e9a8efad360cff6cc0f2f2d448e2eb7`。
+3. 使用同一项目安装的 `modorch-module-development` / `modorch-app-development` 1.0.8 执行其 `scripts/preflight.py --manifest-path Cargo.toml`，从 Cargo metadata 校验实际 API/指纹；不要依赖相邻仓库或把版本字符串相同当作身份一致。
 4. 预检不匹配、工具缺失或离线依赖不全时，记录实际限制，避免依赖未知框架 API 的实现。普通可逆改动按用户授权继续，不增加例行审批。
 
 ## 装配与实现规则

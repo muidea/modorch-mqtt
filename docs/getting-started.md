@@ -1,20 +1,20 @@
 # 开始使用
 
-当前为 `0.1.0`，面向 `linux-x86_64` 提供 MQTT 3.1.1 QoS0/1/2、TLS、Auth/ACL 与 SQLite 持久化能力；macOS/Windows、真实硬件断电与多文件系统矩阵显式延后，MQTT5、WebSocket、Bridge 处于正式发布范围之外。Rust 最低版本为 1.85，Edition 2024。
+当前为 `0.1.1`，面向 `linux-x86_64` 提供 MQTT 3.1.1 QoS0/1/2、TLS、Auth/ACL 与 SQLite 持久化能力；macOS/Windows、真实硬件断电与多文件系统矩阵显式延后，MQTT5、WebSocket、Bridge 处于正式发布范围之外。Rust 最低版本为 1.85，Edition 2024。
 
 ## 已有 Modorch 宿主
 
 将 [README 的最小装配](../README.md) 合并到宿主已有的 `ApplicationBuilder`：注册 `MqttBrokerBundle`，将 `module_ids()` 加入宿主的 `ComponentSelection`，再由宿主统一 build/start。宿主继续拥有 Tokio Runtime、Application、EventHub、信号和 `shutdown_checked`。Broker 连接与维护任务交给该宿主的 Scheduler。
 
-本库和宿主必须使用同一来源的 Modorch 0.0.3：
+本库和宿主必须使用同一来源的 Modorch 0.0.4：
 
 ```toml
 [dependencies]
-modorch = { git = "https://github.com/muidea/modorch-rs", rev = "4ae5f3589306f5ec2f4b9c5a2f37a3c3c074b8b6" }
+modorch = { git = "https://github.com/muidea/modorch-rs", rev = "972f10c47086325d27373c54c808192ca61a5e45" }
 modorch-mqtt = { path = "../modorch-mqtt/crates/modorch-mqtt" }
 ```
 
-对应 Skill Bundle 为 1.0.7，解析源码指纹为 `d199b66716828c8e98268f2e96e56d70e709a6926e008bd67b78304e77737b1c`。指纹算法和允许的兼容快照由 [framework-identity.json](../.agents/skills/modorch-module-development/references/framework-identity.json) 与预检脚本维护；不要只比较 Cargo 版本字符串。
+对应 Skill Bundle 为 1.0.8，解析源码指纹为 `c08ac09f8beb796b4feb08dfe39a80cf9e9a8efad360cff6cc0f2f2d448e2eb7`。指纹算法和允许的兼容快照由 [framework-identity.json](../.agents/skills/modorch-module-development/references/framework-identity.json) 与预检脚本维护；不要只比较 Cargo 版本字符串。
 
 可编译的集成见 [existing-modorch-server](../examples/existing-modorch-server/src/main.rs)，它同时演示可信业务 Handler 的显式出站 Request：
 

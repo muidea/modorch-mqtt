@@ -1,6 +1,6 @@
 # 剩余需求与验收边界
 
-更新日期：2026-11-30。`ff4ba3e` 基线已完成 **F67-07 Round 4 协议复签（1,064/1,064）** 与 **`linux-x86_64` 正式发布门禁（178/178，`UN-008 Passed`）**。因随后执行 `0.1.0` 正式版本号升级与发版文档同步改变了受控输入，旧基线签名不自动覆盖新版本输入，当前正推进 **`0.1.0` Round 5 增量复签与发布门禁复核**（完成本轮门禁前新输入上尚无有效批准）。macOS/Windows、真实硬件断电、多文件系统矩阵以及 MQTT5/WebSocket/Bridge/Enhanced Authentication 在 `mqtt311-tcp-tls-sqlite` 正式发布目标中显式延后/排除。本页只保留当前结论；历轮验证过程材料保留在忽略目录 `validation/`，汇总结论见[最终验证与收口记录](validation/README.md)。
+更新日期：2026-12-01。`v0.1.0`（`00b4d00`）此前已完成 **F67-07 Round 5 协议复签（1,064/1,064）** 与 **`linux-x86_64` 正式发布门禁（178/178，`UN-008 Passed`）**。因随后纳入多租户 mountpoint/verified identity 与 `modorch-rs 0.0.4` 修复并顺延为 `0.1.1`，旧基线签名不自动覆盖新源码输入，本轮重新收集全量实证并完成 **`0.1.1` 协议复签与发布门禁复核**（最终实测数据见[最终验证与收口记录](validation/README.md)）。macOS/Windows、真实硬件断电、多文件系统矩阵以及 MQTT5/WebSocket/Bridge/Enhanced Authentication 在 `mqtt311-tcp-tls-sqlite` 正式发布目标中显式延后/排除。本页只保留当前边界与依据；历轮过程材料保留在忽略目录 `validation/`。
 
 需求依据为[完整设计](modorch_mqtt_broker_full_design_0.0.3.md) §11–§15、§30–§59；当前能力见[可选功能](optional-features.md)及[契约](../contracts/README.md)。F6/F7 后续执行按[待收口计划与跟踪清单](f6-f7-closure-plan.md)推进，任务编号、交付物、具体缺口模板及完成标准在该计划维护。
 
@@ -8,11 +8,11 @@
 
 | 项目 | 当前状态与剩余工作 | 跟踪入口 |
 |---|---|---|
-| F6 / MQTT 3.1.1 | 437 个规范输入、339 表格行、190 个限定映射；实现侧 **F67-01—06** 已完成，并在 `ff4ba3e` 通过 Round 4 独立复审。因 `0.1.0` 版本号升级改变了受控输入，当前正推进 Round 5 增量复签（通过前新输入无有效批准） | F67-07、08 |
-| F7 / MQTT5 | 607 个规范输入、505 表格行、281 个限定映射；`F67-G002`—`G012` 已闭环并在 `ff4ba3e` 通过 Round 4 独立复审。因 `0.1.0` 版本号升级改变了受控输入，当前正推进 Round 5 增量复签（通过前新输入无有效批准） | F67-07、08 |
+| F6 / MQTT 3.1.1 | 437 个规范输入、339 表格行、190 个限定映射；实现侧 **F67-01—06** 已完成，`v0.1.0` 已通过独立复审；`0.1.1` 新输入复审结论见最终验证记录 | F67-07、08 |
+| F7 / MQTT5 | 607 个规范输入、505 表格行、281 个限定映射；`F67-G002`—`G012` 已闭环，`v0.1.0` 已通过独立复审；`0.1.1` 新输入复审结论见最终验证记录 | F67-07、08 |
 | Enhanced Authentication / AUTH | 当前明确不支持，11 项 UnsupportedConditional；CONNECT 携带 0x15/0x16 以及 AUTH 报文的拒绝行为现已有日志内测试（`F67-G012`）。这不是自动新增的必做功能，启用时另立开发任务 | F67-01、03、06、07 |
-| 生产 SLO | `ff4ba3e` 上 `load-soak.py`（`--profile release`, 600s, 256 MiB 内存预算）与 `benchmark.py` 已实测通过 6/6 显式 SLO 门禁；零代码变动下推进 `0.1.0` 复签（`benchmark.py` 在 `0.1.0` 上重跑核验） | 独立容量验收 |
-| 外部发布验收 | `ff4ba3e` 上已通过 `check-release.py`（`linux-x86_64`）全部 178 项发布义务；正按相同策略在 `0.1.0` 版本号输入上重跑构建/互操作/CI/独立 Agent 与复签；macOS/Windows、真实硬件断电与多文件系统矩阵显式延后 | [发布流程](release.md) |
+| 生产 SLO | `0.1.1` 重新执行 `load-soak.py`（`--profile release`, 600s, 256 MiB 内存预算）与 `benchmark.py` 全量释放基线，并由独立复审入档 | 独立容量验收 |
+| 外部发布验收 | `0.1.1` 按相同策略重跑全量构建/互操作/CI/独立 Agent 与 `check-release.py` 178 项发布义务；macOS/Windows、真实硬件断电与多文件系统矩阵显式延后 | [发布流程](release.md) |
 | magicDataHub 工具 M0/M1 | 23用例/9内部范围、十二份schema/56种事件，连接/Retained/Topic、恢复v3、FLOW、双订阅者FANOUT、双向同号DUPLEX和混合QoS MIXED的选定证据已具备；完整映射/证据模型、Oracle充分性、资产闭包与干净CI仍待 | magicDataHub 的 `tools/mqtt-broker-validation/remaining-work.md` |
 | V-01 历史归因 | 无阶段日志的历史失败不能全部唯一重建；保留为归因限制，出现新反例时记录完整现场，不靠重复通过关闭 | [最终异常结论](validation/README.md#capacity) |
 

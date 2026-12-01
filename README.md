@@ -1,6 +1,6 @@
 # modorch-mqtt
 
-基于 Modorch-RS 0.0.3 的可嵌入式 MQTT Broker 库。当前版本为 **0.1.0**：核心 `linux-x86_64` `mqtt311-tcp-tls-sqlite` 目标已具备完整 QoS 0/1/2、Auth/ACL、TLS、SQLite 持久化恢复、EventHub 集成与 TOML 装配能力（在 `ff4ba3e` 基线上已通过 F6/F7 协议验收与 178 项发布门禁，当前 `0.1.0` 版本号变更正在完成复签闭环）。macOS/Windows 运行、真实硬件断电与多文件系统矩阵在本正式版目标中显式延后；MQTT5、WebSocket 与 Bridge 为可选实验扩展且在正式发布配置范围之外，Enhanced Authentication 明确不支持。
+基于 Modorch-RS 0.0.4 的可嵌入式 MQTT Broker 库。当前版本为 **0.1.1**：核心 `linux-x86_64` `mqtt311-tcp-tls-sqlite` 目标已具备完整 QoS 0/1/2、Auth/ACL、TLS、SQLite 持久化恢复、EventHub 集成与 TOML 装配能力（在 `v0.1.0` 已通过 F6/F7 协议验收与 178 项发布门禁的基础上，`0.1.1` 纳入多租户 mountpoint/verified identity 与 `Modorch-RS 0.0.4` 修复并完成新一轮全量实证与独立复签，详见[最终验证与收口记录](docs/validation/README.md)）。macOS/Windows 运行、真实硬件断电与多文件系统矩阵在本正式版目标中显式延后；MQTT5、WebSocket 与 Bridge 为可选实验扩展且在正式发布配置范围之外，Enhanced Authentication 明确不支持。
 
 当前实现、最近测试结论及归档范围见[最终验证与收口记录](docs/validation/README.md)。
 
@@ -27,7 +27,7 @@ let application = builder.selection(selection).build()?;
 
 ```toml
 [dependencies]
-modorch = { git = "https://github.com/muidea/modorch-rs", rev = "4ae5f3589306f5ec2f4b9c5a2f37a3c3c074b8b6" }
+modorch = { git = "https://github.com/muidea/modorch-rs", rev = "972f10c47086325d27373c54c808192ca61a5e45" }
 modorch-mqtt = { path = "../modorch-mqtt/crates/modorch-mqtt" }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal"] }
 ```
@@ -81,7 +81,7 @@ cargo build -p standalone-broker --locked --features modorch-mqtt/mqtt5,modorch-
 python3 scripts/verify-paho5.py
 ```
 
-[项目开发 Skill](.agents/skills/modorch-mqtt-development/SKILL.md) 当前为 1.0.5，绑定 Modorch 0.0.3 / Skill Bundle 1.0.7。Linux CI 定义见 [check.yml](.github/workflows/check.yml)；定义存在不代表远端已执行。
+[项目开发 Skill](.agents/skills/modorch-mqtt-development/SKILL.md) 当前为 1.0.5，绑定 Modorch 0.0.4 / Skill Bundle 1.0.8。Linux CI 定义见 [check.yml](.github/workflows/check.yml)；定义存在不代表远端已执行。
 
 本地测试提供限定场景的 `TargetedEvidence`。完整 MQTT3.1.1/5.0 符合性与生产发布仍为 **Partial**，178 项发布义务尚无独立评审批准；`--allow-partial` 仅用于开发清单检查。发布流程见[发布证据说明](docs/release.md)，待验收项见[剩余需求清单](docs/remaining-work.md)。短 loopback 测量不能替代生产负载、长期 RSS、高负载退出/恢复 SLO 或硬件断电验证。
 

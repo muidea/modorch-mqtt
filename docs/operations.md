@@ -1,6 +1,6 @@
 # 运维与验证
 
-当前为实验版本，完整设计与生产发布状态仍为 Partial。依赖 Modorch 0.0.3 / git `4ae5f3589306f5ec2f4b9c5a2f37a3c3c074b8b6`、Skill Bundle 1.0.7；已解析源码指纹为 `d199b66716828c8e98268f2e96e56d70e709a6926e008bd67b78304e77737b1c`。
+当前为实验版本，完整设计与生产发布状态仍为 Partial。依赖 Modorch 0.0.4 / git `972f10c47086325d27373c54c808192ca61a5e45`、Skill Bundle 1.0.8；已解析源码指纹为 `c08ac09f8beb796b4feb08dfe39a80cf9e9a8efad360cff6cc0f2f2d448e2eb7`。
 
 ## 启动和资源
 

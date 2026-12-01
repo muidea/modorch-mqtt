@@ -2,7 +2,7 @@
   "version": 1,
   "source": {
     "repository": "https://github.com/muidea/modorch-rs",
-    "revision": "4ae5f3589306f5ec2f4b9c5a2f37a3c3c074b8b6",
+    "revision": "972f10c47086325d27373c54c808192ca61a5e45",
     "path": "crates/modorch-eventhub/tests/support/topic_vectors.rs",
     "sha256": "e59d9e70331a4b8bccb947f2669cbf7a6ad462199c589fc77ffeb7e53a334359",
     "format": "Normalized JSON export of independent Rust expected vectors; upstream has no JSON fixture."

@@ -130,7 +130,7 @@ dependencies = [
 
 [[package]]
 name = "durable-broker"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "getrandom 0.3.4",
  "modorch",
@@ -151,12 +151,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
 dependencies = [
  "libc",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
 name = "existing-modorch-server"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "modorch",
  "modorch-mqtt",
@@ -381,8 +381,8 @@ dependencies = [
 
 [[package]]
 name = "modorch"
-version = "0.0.3"
-source = "git+https://github.com/muidea/modorch-rs?rev=4ae5f3589306f5ec2f4b9c5a2f37a3c3c074b8b6#4ae5f3589306f5ec2f4b9c5a2f37a3c3c074b8b6"
+version = "0.0.4"
+source = "git+https://github.com/muidea/modorch-rs?rev=972f10c47086325d27373c54c808192ca61a5e45#972f10c47086325d27373c54c808192ca61a5e45"
 dependencies = [
  "async-trait",
  "modorch-core",
@@ -395,8 +395,8 @@ dependencies = [
 
 [[package]]
 name = "modorch-core"
-version = "0.0.3"
-source = "git+https://github.com/muidea/modorch-rs?rev=4ae5f3589306f5ec2f4b9c5a2f37a3c3c074b8b6#4ae5f3589306f5ec2f4b9c5a2f37a3c3c074b8b6"
+version = "0.0.4"
+source = "git+https://github.com/muidea/modorch-rs?rev=972f10c47086325d27373c54c808192ca61a5e45#972f10c47086325d27373c54c808192ca61a5e45"
 dependencies = [
  "semver",
  "serde_json",
@@ -407,8 +407,8 @@ dependencies = [
 
 [[package]]
 name = "modorch-eventhub"
-version = "0.0.3"
-source = "git+https://github.com/muidea/modorch-rs?rev=4ae5f3589306f5ec2f4b9c5a2f37a3c3c074b8b6#4ae5f3589306f5ec2f4b9c5a2f37a3c3c074b8b6"
+version = "0.0.4"
+source = "git+https://github.com/muidea/modorch-rs?rev=972f10c47086325d27373c54c808192ca61a5e45#972f10c47086325d27373c54c808192ca61a5e45"
 dependencies = [
  "async-trait",
  "futures-util",
@@ -419,7 +419,7 @@ dependencies = [
 
 [[package]]
 name = "modorch-mqtt"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "bytes",
  "modorch",
@@ -437,7 +437,7 @@ dependencies = [
 
 [[package]]
 name = "modorch-mqtt-api"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "bytes",
  "serde",
@@ -446,7 +446,7 @@ dependencies = [
 
 [[package]]
 name = "modorch-mqtt-auth"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "argon2",
  "bytes",
@@ -458,7 +458,7 @@ dependencies = [
 
 [[package]]
 name = "modorch-mqtt-bridge"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "bytes",
  "modorch",
@@ -470,7 +470,7 @@ dependencies = [
 
 [[package]]
 name = "modorch-mqtt-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "bytes",
  "futures-util",
@@ -490,7 +490,7 @@ dependencies = [
 
 [[package]]
 name = "modorch-mqtt-extensions"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "httparse",
  "modorch",
@@ -505,7 +505,7 @@ dependencies = [
 
 [[package]]
 name = "modorch-mqtt-storage"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "bytes",
  "modorch",
@@ -517,8 +517,8 @@ dependencies = [
 
 [[package]]
 name = "modorch-observe"
-version = "0.0.3"
-source = "git+https://github.com/muidea/modorch-rs?rev=4ae5f3589306f5ec2f4b9c5a2f37a3c3c074b8b6#4ae5f3589306f5ec2f4b9c5a2f37a3c3c074b8b6"
+version = "0.0.4"
+source = "git+https://github.com/muidea/modorch-rs?rev=972f10c47086325d27373c54c808192ca61a5e45#972f10c47086325d27373c54c808192ca61a5e45"
 dependencies = [
  "modorch-core",
  "modorch-runtime",
@@ -526,16 +526,16 @@ dependencies = [
 
 [[package]]
 name = "modorch-registry"
-version = "0.0.3"
-source = "git+https://github.com/muidea/modorch-rs?rev=4ae5f3589306f5ec2f4b9c5a2f37a3c3c074b8b6#4ae5f3589306f5ec2f4b9c5a2f37a3c3c074b8b6"
+version = "0.0.4"
+source = "git+https://github.com/muidea/modorch-rs?rev=972f10c47086325d27373c54c808192ca61a5e45#972f10c47086325d27373c54c808192ca61a5e45"
 dependencies = [
  "modorch-core",
 ]
 
 [[package]]
 name = "modorch-runtime"
-version = "0.0.3"
-source = "git+https://github.com/muidea/modorch-rs?rev=4ae5f3589306f5ec2f4b9c5a2f37a3c3c074b8b6#4ae5f3589306f5ec2f4b9c5a2f37a3c3c074b8b6"
+version = "0.0.4"
+source = "git+https://github.com/muidea/modorch-rs?rev=972f10c47086325d27373c54c808192ca61a5e45#972f10c47086325d27373c54c808192ca61a5e45"
 dependencies = [
  "async-trait",
  "futures-util",
@@ -549,8 +549,8 @@ dependencies = [
 
 [[package]]
 name = "modorch-scheduler"
-version = "0.0.3"
-source = "git+https://github.com/muidea/modorch-rs?rev=4ae5f3589306f5ec2f4b9c5a2f37a3c3c074b8b6#4ae5f3589306f5ec2f4b9c5a2f37a3c3c074b8b6"
+version = "0.0.4"
+source = "git+https://github.com/muidea/modorch-rs?rev=972f10c47086325d27373c54c808192ca61a5e45#972f10c47086325d27373c54c808192ca61a5e45"
 dependencies = [
  "futures-util",
  "modorch-core",
@@ -752,7 +752,7 @@ checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
 
 [[package]]
 name = "secure-modorch-server"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "argon2",
  "getrandom 0.3.4",
@@ -890,7 +890,7 @@ dependencies = [
 
 [[package]]
 name = "standalone-broker"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "modorch",
  "modorch-mqtt",
