@@ -216,6 +216,7 @@ impl SerialHandler for Admin {
             AdminRequest::GetSession { .. } => "session",
             AdminRequest::ListClients { .. } => "clients",
             AdminRequest::DisconnectClient { .. } => "disconnect",
+            AdminRequest::DisconnectByPrincipal { .. } => "disconnect_principal",
             AdminRequest::ListSubscriptions { .. } => "subscriptions",
             AdminRequest::ListEvents { .. } => "events",
             AdminRequest::ListTopicFilters { .. } => "topic_filters",
@@ -229,6 +230,15 @@ impl SerialHandler for Admin {
         let bytes = match request.as_ref() {
             AdminRequest::GetSession { client_id }
             | AdminRequest::DisconnectClient { client_id, .. } => 256 + client_id.len(),
+            AdminRequest::DisconnectByPrincipal {
+                domain,
+                subject,
+                endpoint_id,
+            } => {
+                256 + domain.len()
+                    + subject.as_ref().map_or(0, String::len)
+                    + endpoint_id.as_ref().map_or(0, String::len)
+            }
             AdminRequest::ListClients { after, .. } => 256 + after.as_ref().map_or(0, String::len),
             AdminRequest::ListSubscriptions {
                 client_id, after, ..

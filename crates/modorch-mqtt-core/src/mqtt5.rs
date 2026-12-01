@@ -17,6 +17,15 @@ pub(crate) struct Codec {
     pub disconnect_will: bool,
     pub negative_rec: Option<u16>,
     pub maximum_packet: usize,
+    pub verified_names: VerifiedIdentityPropertyNames,
+}
+impl Codec {
+    pub fn with_verified_names(verified_names: VerifiedIdentityPropertyNames) -> Self {
+        Self {
+            verified_names,
+            ..Self::default()
+        }
+    }
 }
 fn invalid() -> MqttError {
     MqttError::Protocol("invalid MQTT5 packet")
@@ -28,7 +37,10 @@ fn qos(q: QoS) -> Qos {
         QoS::ExactlyOnce => Qos::ExactlyOnce,
     }
 }
-fn properties(p: Option<v::PublishProperties>) -> Result<MqttProperties, MqttError> {
+fn properties(
+    p: Option<v::PublishProperties>,
+    verified_names: &VerifiedIdentityPropertyNames,
+) -> Result<MqttProperties, MqttError> {
     let p = p.unwrap_or_default();
     if p.payload_format_indicator.is_some_and(|v| v > 1) || !p.subscription_identifiers.is_empty() {
         return Err(invalid());
@@ -45,20 +57,27 @@ fn properties(p: Option<v::PublishProperties>) -> Result<MqttProperties, MqttErr
         user_properties: p.user_properties,
         subscription_identifiers: vec![],
     };
-    validate_properties(&result)?;
+    validate_properties(&result, verified_names)?;
     Ok(result)
 }
-pub(crate) fn validate_properties(p: &MqttProperties) -> Result<(), MqttError> {
-    let (mut ordinary, mut origin, mut hops) = (0usize, false, false);
+pub(crate) fn validate_properties(
+    p: &MqttProperties,
+    verified_names: &VerifiedIdentityPropertyNames,
+) -> Result<(), MqttError> {
+    let (mut ordinary, mut origin, mut hops, mut verified) = (0usize, false, false, 0usize);
     for (key, _) in &p.user_properties {
         match key.as_str() {
             BRIDGE_ORIGIN_PROPERTY if !origin => origin = true,
             BRIDGE_HOPS_PROPERTY if !hops => hops = true,
             BRIDGE_ORIGIN_PROPERTY | BRIDGE_HOPS_PROPERTY => return Err(invalid()),
+            k if verified_names.is_reserved(k) => {
+                verified += 1;
+            }
             _ => ordinary += 1,
         }
     }
     if ordinary > 128
+        || verified > 8
         || p.subscription_identifiers
             .iter()
             .any(|v| *v == 0 || *v > 268435455)
@@ -147,15 +166,18 @@ impl Codec {
                             payload: w.message,
                             qos: qos(w.qos),
                             retain: w.retain,
-                            properties: properties(Some(v::PublishProperties {
-                                payload_format_indicator: props.payload_format_indicator,
-                                message_expiry_interval: None,
-                                response_topic: props.response_topic,
-                                correlation_data: props.correlation_data,
-                                user_properties: props.user_properties,
-                                content_type: props.content_type,
-                                ..Default::default()
-                            }))?,
+                            properties: properties(
+                                Some(v::PublishProperties {
+                                    payload_format_indicator: props.payload_format_indicator,
+                                    message_expiry_interval: None,
+                                    response_topic: props.response_topic,
+                                    correlation_data: props.correlation_data,
+                                    user_properties: props.user_properties,
+                                    content_type: props.content_type,
+                                    ..Default::default()
+                                }),
+                                &self.verified_names,
+                            )?,
                         };
                         if message.properties.utf8_payload
                             && std::str::from_utf8(&message.payload).is_err()
@@ -201,7 +223,7 @@ impl Codec {
                 if quality != Qos::AtMostOnce && p.pkid == 0 {
                     return Err(invalid());
                 }
-                let props = properties(p.properties)?;
+                let props = properties(p.properties, &self.verified_names)?;
                 if props.utf8_payload && std::str::from_utf8(&p.payload).is_err() {
                     return Err(invalid());
                 }

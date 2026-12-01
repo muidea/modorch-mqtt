@@ -109,6 +109,8 @@ pub(crate) struct Session {
     epoch: u64,
     revision: u64,
     owner: PrincipalKey,
+    mountpoint: Option<String>,
+    endpoint_id: Option<String>,
     clean: bool,
     online: Option<Connection>,
     subscriptions: BTreeMap<String, Subscription>,
@@ -170,6 +172,7 @@ pub(crate) struct State {
     pub inbound_unobserved: u64,
     pub inbound_partial: u64,
     pub address: Option<std::net::SocketAddr>,
+    pub ws_address: Option<std::net::SocketAddr>,
     pub connections: usize,
     pub deferred: VecDeque<crate::connection::DeferredDetach>,
     pub storage_poisoned: bool,
@@ -216,6 +219,7 @@ impl State {
             inbound_unobserved: 0,
             inbound_partial: 0,
             address: None,
+            ws_address: None,
             connections: 0,
             deferred: VecDeque::new(),
             storage_poisoned: false,
@@ -426,7 +430,7 @@ impl State {
         if self
             .sessions
             .get(&connect.client_id)
-            .is_some_and(|s| s.owner != principal.key)
+            .is_some_and(|s| s.owner != principal.key || s.mountpoint != principal.mountpoint)
         {
             return Err(MqttError::NotAuthorized);
         }
@@ -446,6 +450,8 @@ impl State {
             if self.config.auth.is_some() {
                 let expected = PublishAuthContext {
                     principal: Some(principal.clone()),
+                    client_id: Some(connect.client_id.clone()),
+                    response_topic: will.properties.response_topic.clone(),
                     internal_source: None,
                     topic: will.topic.clone(),
                     qos: will.qos,
@@ -491,6 +497,8 @@ impl State {
                 epoch: connection,
                 revision: connection,
                 owner: principal.key.clone(),
+                mountpoint: principal.mountpoint.clone(),
+                endpoint_id: principal.endpoint_id.clone(),
                 clean: connect
                     .v5
                     .as_ref()
@@ -595,6 +603,7 @@ impl State {
             self.sessions.insert(client.clone(), session);
         }
         let session = self.sessions.get_mut(&client).unwrap();
+        session.endpoint_id = principal.endpoint_id.clone();
         let protocol5 = connect.v5.is_some();
         session.protocol5 = protocol5;
         session.expiry_interval = connect.v5.as_ref().map(|o| o.session_expiry);
@@ -919,7 +928,11 @@ impl State {
             return Err(Rejection::Invalid("invalid UTF-8 payload".into()));
         }
         #[cfg(feature = "mqtt5")]
-        crate::mqtt5::validate_properties(&request.properties).map_err(publication_rejection)?;
+        crate::mqtt5::validate_properties(
+            &request.properties,
+            &self.config.verified_identity_property_names,
+        )
+        .map_err(publication_rejection)?;
         // Account for fixed header, variable remaining length, Topic and packet ID
         // without first allocating an unbounded encoding of an internal payload.
         let remaining = 2usize
@@ -1043,7 +1056,10 @@ impl State {
         origin: Option<&str>,
     ) -> Result<()> {
         #[cfg(feature = "mqtt5")]
-        crate::mqtt5::validate_properties(&message.properties)?;
+        crate::mqtt5::validate_properties(
+            &message.properties,
+            &self.config.verified_identity_property_names,
+        )?;
         if message.properties.expired() {
             if message.retain {
                 self.retained.remove(&message.topic);
@@ -1462,10 +1478,20 @@ impl State {
                     };
                     session.pending[index].id = Some(id);
                 }
+                let Some(outbound_message) = prepare_outbound_message(
+                    session.mountpoint.as_deref(),
+                    self.config
+                        .verified_identity_properties
+                        .then_some(&self.config.verified_identity_property_names),
+                    &session.pending[index].message,
+                ) else {
+                    session.pending.remove(index);
+                    continue;
+                };
                 let delivery = &mut session.pending[index];
                 #[cfg(feature = "mqtt5")]
                 if session.protocol5
-                    && crate::mqtt5::publish_size(&delivery.message, delivery.qos, delivery.id)
+                    && crate::mqtt5::publish_size(&outbound_message, delivery.qos, delivery.id)
                         > session
                             .maximum_packet_size
                             .min(self.config.max_packet_bytes)
@@ -1476,7 +1502,7 @@ impl State {
                 }
                 let bytes = encode_publish(
                     session.protocol5,
-                    &delivery.message,
+                    &outbound_message,
                     delivery.qos,
                     delivery.retain,
                     delivery.id,
@@ -1492,9 +1518,18 @@ impl State {
         // MQTT3.1.1 returns its first queued publication; MQTT5 may skip entries.
         #[cfg_attr(not(feature = "mqtt5"), allow(clippy::never_loop))]
         while let Some(d) = session.qos0.pop_front() {
+            let Some(outbound_message) = prepare_outbound_message(
+                session.mountpoint.as_deref(),
+                self.config
+                    .verified_identity_properties
+                    .then_some(&self.config.verified_identity_property_names),
+                &d.message,
+            ) else {
+                continue;
+            };
             #[cfg(feature = "mqtt5")]
             if session.protocol5
-                && crate::mqtt5::publish_size(&d.message, d.qos, None)
+                && crate::mqtt5::publish_size(&outbound_message, d.qos, None)
                     > session
                         .maximum_packet_size
                         .min(self.config.max_packet_bytes)
@@ -1502,7 +1537,14 @@ impl State {
                 self.counters.dropped_oversized += 1;
                 continue;
             }
-            let frame = encode_publish(session.protocol5, &d.message, d.qos, d.retain, None, false);
+            let frame = encode_publish(
+                session.protocol5,
+                &outbound_message,
+                d.qos,
+                d.retain,
+                None,
+                false,
+            );
             self.counters.sent_publications += 1;
             return Ok(Some(frame));
         }
@@ -1690,6 +1732,8 @@ impl State {
         SessionInfo {
             client_id: client.into(),
             owner: session.owner.clone(),
+            mountpoint: session.mountpoint.clone(),
+            endpoint_id: session.endpoint_id.clone(),
             clean_session: session.clean,
             online: session.online.is_some(),
             session_epoch: session.epoch,
@@ -1748,6 +1792,62 @@ impl State {
                     );
                 }
                 Ok(AdminReply::Disconnected(connection.is_some()))
+            }
+            AdminRequest::DisconnectByPrincipal {
+                domain,
+                subject,
+                endpoint_id,
+            } => {
+                let valid_opt = |value: &Option<String>| {
+                    value
+                        .as_deref()
+                        .is_none_or(|s| !s.is_empty() && s.len() <= 256 && !s.contains('\0'))
+                };
+                if domain.is_empty()
+                    || domain.len() > 256
+                    || domain.contains('\0')
+                    || !valid_opt(subject)
+                    || !valid_opt(endpoint_id)
+                {
+                    return Err(AdminError::InvalidRequest);
+                }
+                let targets: Vec<(String, u64, Option<String>, CancellationToken)> = self
+                    .sessions
+                    .iter()
+                    .filter_map(|(client_id, s)| {
+                        let online = s.online.as_ref()?;
+                        if s.owner.domain != *domain {
+                            return None;
+                        }
+                        if subject.as_deref().is_some_and(|sub| s.owner.subject != sub) {
+                            return None;
+                        }
+                        if endpoint_id
+                            .as_deref()
+                            .is_some_and(|ep| s.endpoint_id.as_deref() != Some(ep))
+                        {
+                            return None;
+                        }
+                        Some((
+                            client_id.clone(),
+                            online.id,
+                            online.peer_addr.clone(),
+                            online.cancel.clone(),
+                        ))
+                    })
+                    .collect();
+                let count = targets.len();
+                for (client_id, conn_id, peer_addr, cancel) in targets {
+                    cancel.cancel();
+                    self.push_event(
+                        "kicked",
+                        Some(client_id),
+                        peer_addr,
+                        Some(conn_id),
+                        "administrative principal disconnect".into(),
+                    );
+                }
+                Ok(AdminReply::DisconnectedCount(count))
             }
             AdminRequest::ListClients { after, limit } => {
                 if !(1..=256).contains(limit) || after.as_ref().is_some_and(|a| !valid_client(a)) {
@@ -2054,6 +2154,31 @@ fn shared_filter_name(filter: &str) -> Option<&str> {
         None
     }
 }
+fn prepare_outbound_message(
+    mountpoint: Option<&str>,
+    verified_identity_property_names: Option<&VerifiedIdentityPropertyNames>,
+    message: &MqttMessage,
+) -> Option<MqttMessage> {
+    let mut out = message.clone();
+    if let Some(prefix) = mountpoint {
+        let stripped = out.topic.strip_prefix(prefix)?;
+        if stripped.is_empty() {
+            return None;
+        }
+        out.topic = stripped.to_owned();
+        if let Some(resp) = out.properties.response_topic.as_deref() {
+            out.properties.response_topic = resp
+                .strip_prefix(prefix)
+                .filter(|s| !s.is_empty())
+                .map(str::to_owned);
+        }
+        if let Some(names) = verified_identity_property_names {
+            crate::auth::strip_verified_properties(&mut out, names);
+        }
+    }
+    Some(out)
+}
+
 fn encode_publish(
     v5: bool,
     message: &MqttMessage,
@@ -2096,6 +2221,9 @@ mod shared_regressions {
             },
             policy_version: 0,
             expires_at_ms: u64::MAX,
+            mountpoint: None,
+            endpoint_id: None,
+            allowed_protocols: None,
         };
         let connection = s
             .attach(s.generation, &c, CancellationToken::new(), &p, None, None)
@@ -2222,6 +2350,9 @@ mod shared_regressions {
             },
             policy_version: 0,
             expires_at_ms: u64::MAX,
+            mountpoint: None,
+            endpoint_id: None,
+            allowed_protocols: None,
         };
         let addr1: std::net::SocketAddr = "192.168.11.10:50001".parse().unwrap();
         let addr2: std::net::SocketAddr = "192.168.11.11:50002".parse().unwrap();
@@ -2307,6 +2438,9 @@ mod shared_regressions {
             },
             policy_version: 0,
             expires_at_ms: u64::MAX,
+            mountpoint: None,
+            endpoint_id: None,
+            allowed_protocols: None,
         };
         let c1 = Connect {
             client_id: "sub-slash".into(),

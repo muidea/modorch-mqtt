@@ -77,6 +77,7 @@ pub(crate) fn spawn(
     mut lifetime: ConnectionLifetime,
     hub: ExternalEventHub,
     transport: crate::transport::Transport,
+    use_websocket: bool,
 ) -> modorch::FrameworkResult<()> {
     // Include scheduler queue time and TLS negotiation in the CONNECT budget.
     let deadline = Instant::now() + lifetime.state.lock().unwrap().config.handshake_timeout;
@@ -89,7 +90,9 @@ pub(crate) fn spawn(
             stream.set_nodelay(true)?;
             let peer_addr = stream.peer_addr()?;
             peer_addr_seen = Some(peer_addr);
-            let stream = transport.accept(stream, &cancel, deadline).await?;
+            let stream = transport
+                .accept(stream, &cancel, deadline, use_websocket)
+                .await?;
             run(stream, &mut lifetime, cancel, &hub, peer_addr, deadline).await
         }
         .await;
@@ -250,7 +253,11 @@ async fn run_protocol(
     let (mut reader, mut writer) = tokio::io::split(stream);
     let mut principal: Option<Principal> = None;
     let config = life.state.lock().unwrap().config.clone();
-    let mut wire = crate::wire::Protocol::new(config.mqtt5);
+    let mut wire = crate::wire::Protocol::new(
+        config.allow_mqtt311,
+        config.mqtt5,
+        config.verified_identity_property_names.clone(),
+    );
     // Prevent geometric Vec growth from exceeding the charged receive-buffer
     // bound. The connection reservation is acquired before allocating this.
     let mut input = Vec::with_capacity(config.max_packet_bytes);
@@ -354,6 +361,68 @@ async fn run_protocol(
                     },
                     Some((client, connection)) => {
                         let mut packet = decoded?;
+                        if let Some(identity) = &principal {
+                            match &mut packet {
+                                Packet::Publish { message, .. } => {
+                                    if let Some(mp) = identity.mountpoint.as_deref() {
+                                        message.topic = crate::auth::apply_mountpoint_topic(
+                                            Some(mp),
+                                            &message.topic,
+                                        )
+                                        .map_err(|_| MqttError::NotAuthorized)?;
+                                        if let Some(resp) =
+                                            message.properties.response_topic.as_deref()
+                                        {
+                                            message.properties.response_topic = Some(
+                                                crate::auth::apply_mountpoint_topic(Some(mp), resp)
+                                                    .map_err(|_| MqttError::NotAuthorized)?,
+                                            );
+                                        }
+                                    }
+                                    if config.verified_identity_properties {
+                                        crate::auth::sanitize_and_stamp_verified_properties(
+                                            message,
+                                            identity,
+                                            client,
+                                            wire.is_v5(),
+                                            &config.verified_identity_property_names,
+                                        );
+                                    }
+                                }
+                                Packet::Subscribe { filters, .. } => {
+                                    if let Some(mp) = identity.mountpoint.as_deref() {
+                                        for (filter, qos) in filters.iter_mut() {
+                                            if qos.is_some() {
+                                                match crate::auth::apply_mountpoint_filter(
+                                                    Some(mp),
+                                                    filter,
+                                                    wire.is_v5(),
+                                                ) {
+                                                    Ok(mounted) => *filter = mounted,
+                                                    Err(_) => *qos = None,
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                Packet::Unsubscribe { filters, .. } => {
+                                    if let Some(mp) = identity.mountpoint.as_deref() {
+                                        for filter in filters.iter_mut() {
+                                            if let Ok(mounted) =
+                                                crate::auth::apply_mountpoint_filter(
+                                                    Some(mp),
+                                                    filter,
+                                                    wire.is_v5(),
+                                                )
+                                            {
+                                                *filter = mounted;
+                                            }
+                                        }
+                                    }
+                                }
+                                _ => (),
+                            }
+                        }
                         let duplicate = if let Packet::Publish {
                             message,
                             packet_id: Some(id),
@@ -399,6 +468,7 @@ async fn run_protocol(
                                             hub,
                                             &config,
                                             identity,
+                                            client,
                                             message,
                                             PublishKind::ClientPublish,
                                         )
@@ -406,14 +476,16 @@ async fn run_protocol(
                                     }
                                     Packet::Subscribe { filters, .. } => {
                                         for (filter, qos) in filters {
-                                            if crate::auth::subscribe(
-                                                hub,
-                                                &config,
-                                                identity,
-                                                crate::auth::acl_filter(filter, wire.is_v5()),
-                                            )
-                                            .await
-                                            .is_err()
+                                            if qos.is_some()
+                                                && crate::auth::subscribe(
+                                                    hub,
+                                                    &config,
+                                                    identity,
+                                                    client,
+                                                    crate::auth::acl_filter(filter, wire.is_v5()),
+                                                )
+                                                .await
+                                                .is_err()
                                             {
                                                 *qos = None;
                                             }
@@ -716,6 +788,7 @@ async fn run_protocol(
 // CONNACK rather than invent an identifier failure (MQTT-3.2.2-6).
 fn connack_failure(error: &MqttError) -> Option<Vec<u8>> {
     let reason = match error {
+        MqttError::Unsupported("MQTT protocol level") => 1,
         MqttError::Protocol(
             "invalid ClientID" | "ClientID exceeds configured limit" | "empty persistent ClientID",
         ) => 2,

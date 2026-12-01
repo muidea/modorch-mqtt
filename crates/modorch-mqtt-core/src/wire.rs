@@ -16,14 +16,25 @@ pub(crate) struct SubscribeOptions {
     pub identifier: Option<u32>,
 }
 pub(crate) struct Protocol {
+    allow_mqtt311: bool,
     enabled: bool,
+    #[cfg(feature = "mqtt5")]
+    verified_names: modorch_mqtt_api::VerifiedIdentityPropertyNames,
     #[cfg(feature = "mqtt5")]
     pub v5: Option<crate::mqtt5::Codec>,
 }
 impl Protocol {
-    pub fn new(enabled: bool) -> Self {
+    pub fn new(
+        allow_mqtt311: bool,
+        enabled: bool,
+        #[cfg_attr(not(feature = "mqtt5"), allow(unused_variables))]
+        verified_names: modorch_mqtt_api::VerifiedIdentityPropertyNames,
+    ) -> Self {
         Self {
+            allow_mqtt311,
             enabled,
+            #[cfg(feature = "mqtt5")]
+            verified_names,
             #[cfg(feature = "mqtt5")]
             v5: None,
         }
@@ -36,19 +47,28 @@ impl Protocol {
         codec::frame_len(input, max)
     }
     pub fn decode(&mut self, input: &[u8], max_filters: usize) -> Result<Packet, MqttError> {
+        let mut at = 1;
+        while input.get(at).is_some_and(|b| b & 128 != 0) {
+            at += 1;
+        }
+        at += 1;
+        if !self.is_v5()
+            && !self.allow_mqtt311
+            && input.first() == Some(&0x10)
+            && input.get(at..at + 7) == Some(&[0, 4, b'M', b'Q', b'T', b'T', 4])
+        {
+            return Err(MqttError::Unsupported("MQTT protocol level"));
+        }
         #[cfg(feature = "mqtt5")]
         {
-            let mut at = 1;
-            while input.get(at).is_some_and(|b| b & 128 != 0) {
-                at += 1;
-            }
-            at += 1;
             if self.v5.is_none()
                 && self.enabled
                 && input.first() == Some(&0x10)
                 && input.get(at..at + 7) == Some(&[0, 4, b'M', b'Q', b'T', b'T', 5])
             {
-                self.v5 = Some(crate::mqtt5::Codec::default());
+                self.v5 = Some(crate::mqtt5::Codec::with_verified_names(
+                    self.verified_names.clone(),
+                ));
             }
             if let Some(v5) = &mut self.v5 {
                 return v5.decode(input, max_filters);

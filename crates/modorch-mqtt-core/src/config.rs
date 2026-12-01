@@ -25,11 +25,15 @@ pub struct TlsConfig {
 pub struct WebSocketConfig {
     /// Exact HTTP upgrade path, without a query string; default `/mqtt`.
     pub path: String,
+    /// Optional dedicated TCP socket address for MQTT over WebSocket.
+    /// When `None`, WebSocket shares `MqttBrokerConfig::listener`.
+    pub listener: Option<std::net::SocketAddr>,
 }
 impl Default for WebSocketConfig {
     fn default() -> Self {
         Self {
             path: "/mqtt".into(),
+            listener: None,
         }
     }
 }
@@ -76,8 +80,15 @@ pub struct MqttBrokerConfig {
     pub tls: Option<TlsConfig>,
     /// Use binary MQTT WebSocket messages with the required `mqtt` subprotocol.
     pub websocket: Option<WebSocketConfig>,
-    /// Accept MQTT5 in addition to MQTT3.1.1; requires the mqtt5 feature.
+    /// Accept MQTT 3.1.1 connections (default `true`). Set `false` to require MQTT 5.0.
+    pub allow_mqtt311: bool,
+    /// Accept MQTT5 in addition to or instead of MQTT3.1.1; requires the mqtt5 feature.
     pub mqtt5: bool,
+    /// Strip caller verified-identity & client-protocol properties and stamp
+    /// verified session identity properties when delivering to internal/non-mountpoint consumers.
+    pub verified_identity_properties: bool,
+    /// Configurable reserved User Property names for verified session identity and protocol stamping.
+    pub verified_identity_property_names: modorch_mqtt_api::VerifiedIdentityPropertyNames,
     /// Optional replaceable Auth provider. Cannot be combined with anonymous mode.
     pub auth: Option<AuthProviderConfig>,
     /// Required explicit acknowledgement of anonymous development access.
@@ -143,7 +154,10 @@ impl Default for MqttBrokerConfig {
             auth: None,
             tls: None,
             websocket: None,
+            allow_mqtt311: true,
             mqtt5: false,
+            verified_identity_properties: false,
+            verified_identity_property_names: Default::default(),
             admin: None,
             storage: None,
             control_subscription_ids: [1, 2, 3],
@@ -187,6 +201,10 @@ impl MqttBrokerConfig {
         if self.mqtt5 && !cfg!(feature = "mqtt5") {
             return Err(invalid("MQTT5 requires the mqtt5 Cargo feature"));
         }
+        if !self.allow_mqtt311 && !self.mqtt5 {
+            return Err(invalid("at least one MQTT protocol must be enabled"));
+        }
+        self.verified_identity_property_names.validate()?;
         if self.name.is_empty() || self.name.len() > 128 || self.name.contains(['/', '\0']) {
             return Err(invalid("broker name must be 1..128 bytes without / or NUL"));
         }
@@ -206,6 +224,25 @@ impl MqttBrokerConfig {
                 return Err(invalid(
                     "invalid WebSocket path or disabled websocket feature",
                 ));
+            }
+            if let Some(ws_addr) = ws.listener {
+                if !ws_addr.ip().is_loopback()
+                    && !self.allow_public_listener_without_tls
+                    && (self.auth.is_none() || self.tls.is_none() || self.anonymous_access)
+                {
+                    return Err(invalid(
+                        "non-loopback WebSocket listeners require both Auth and TLS",
+                    ));
+                }
+                if ws_addr.port() != 0
+                    && self.listener.port() != 0
+                    && ws_addr.port() == self.listener.port()
+                    && (ws_addr.ip() == self.listener.ip()
+                        || ws_addr.ip().is_unspecified()
+                        || self.listener.ip().is_unspecified())
+                {
+                    return Err(invalid("WebSocket listener overlaps primary listener"));
+                }
             }
         }
         if self.tls.is_some() && !cfg!(feature = "tls") {

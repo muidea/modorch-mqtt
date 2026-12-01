@@ -347,7 +347,8 @@ async fn expiry_closes_idle_connections_and_auth_configuration_has_no_implicit_a
             client_id: "a".into(),
             username: Some("private-name".into()),
             password: Some(b"very-secret".as_slice().into()),
-            peer_ip: "127.0.0.1".parse().unwrap()
+            peer_ip: "127.0.0.1".parse().unwrap(),
+            protocol_level: 4,
         }
     );
     assert!(!debug.contains("private-name") && !debug.contains("very-secret"));
@@ -492,6 +493,8 @@ async fn internal_publications_require_component_policy_and_provider_refuses_for
             Destination::Component(ComponentRef::module("mqtt-auth")),
             AuthRequest::Publish(PublishAuthContext {
                 principal: None,
+                client_id: None,
+                response_topic: None,
                 internal_source: Some("Module:business".into()),
                 topic: "secure/data".into(),
                 qos: Qos::AtLeastOnce,
@@ -571,7 +574,11 @@ async fn policy_replacement_uses_new_revision_and_rejects_stale_or_changed_ident
                 },
                 policy_version: revision,
                 expires_at_ms: unix_time_ms() + 60000,
+                mountpoint: None,
+                endpoint_id: None,
+                allowed_protocols: None,
             },
+            client_id: "client-alice".into(),
             filter: "secure/data".into(),
         })
     };

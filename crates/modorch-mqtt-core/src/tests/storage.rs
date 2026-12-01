@@ -559,6 +559,9 @@ impl SerialHandler for TestAuth {
                 },
                 policy_version: 1,
                 expires_at_ms: unix_time_ms() + 3600000,
+                mountpoint: None,
+                endpoint_id: None,
+                allowed_protocols: None,
             }),
             AuthRequest::Publish(p) => AuthDecision::Publish(PublishGrant {
                 context: p.clone(),

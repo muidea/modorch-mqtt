@@ -14,6 +14,16 @@ pub struct PrincipalKey {
     /// Stable account identity within that realm.
     pub subject: String,
 }
+/// Whether a tenant mountpoint prefix is valid (`"<segment>/"`, no leading `/`/`$`, no wildcards or `//`).
+pub fn valid_mountpoint(value: &str) -> bool {
+    !value.is_empty()
+        && value.len() <= 256
+        && value.ends_with('/')
+        && !value.starts_with('/')
+        && !value.starts_with('$')
+        && !value.contains("//")
+        && !value.contains(['+', '#', '\0'])
+}
 /// A bounded authenticated connection capability, never persisted as a password.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct Principal {
@@ -23,6 +33,15 @@ pub struct Principal {
     pub policy_version: u64,
     /// Unix millisecond expiry; Core closes expired connections.
     pub expires_at_ms: u64,
+    /// Optional tenant isolation mountpoint prefix (e.g. `"t001/"`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mountpoint: Option<String>,
+    /// Optional external endpoint identity bound to this credential (e.g. CAS Endpoint ID).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub endpoint_id: Option<String>,
+    /// Optional allowed MQTT protocol levels (`4` = 3.1.1, `5` = 5.0).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub allowed_protocols: Option<Vec<u8>>,
 }
 impl Principal {
     /// Whether bounded identity fields and the current expiry are valid.
@@ -30,7 +49,21 @@ impl Principal {
         [&self.key.domain, &self.key.subject]
             .into_iter()
             .all(|s| !s.is_empty() && s.len() <= 256 && !s.contains('\0'))
+            && self.mountpoint.as_deref().is_none_or(valid_mountpoint)
+            && self
+                .endpoint_id
+                .as_deref()
+                .is_none_or(|e| !e.is_empty() && e.len() <= 256 && !e.contains('\0'))
+            && self.allowed_protocols.as_deref().is_none_or(|list| {
+                !list.is_empty() && list.len() <= 2 && list.iter().all(|&p| p == 4 || p == 5)
+            })
             && self.expires_at_ms > unix_time_ms()
+    }
+    /// Whether this principal permits the negotiated MQTT protocol level (`4` or `5`).
+    pub fn allows_protocol(&self, protocol_level: u8) -> bool {
+        self.allowed_protocols
+            .as_deref()
+            .is_none_or(|list| list.contains(&protocol_level))
     }
 }
 /// Current UTC Unix time, saturating on unsupported clocks.
@@ -53,11 +86,14 @@ pub struct Authenticate {
     pub password: Option<Bytes>,
     /// Peer socket IP for host-defined rate/identity policy.
     pub peer_ip: std::net::IpAddr,
+    /// Negotiated MQTT CONNECT protocol level (`4` = 3.1.1, `5` = 5.0).
+    pub protocol_level: u8,
 }
 impl std::fmt::Debug for Authenticate {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Authenticate")
             .field("client_id", &self.client_id)
+            .field("protocol_level", &self.protocol_level)
             .field("credentials", &"[REDACTED]")
             .finish()
     }
@@ -93,6 +129,12 @@ pub enum PublishKind {
 pub struct PublishAuthContext {
     /// Identity from a connection, absent only for internal Handler publication.
     pub principal: Option<Principal>,
+    /// Publishing client identifier, absent for internal Handler publications.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub client_id: Option<String>,
+    /// Normalized MQTT 5.0 Response Topic after mountpoint prefixing, if set.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub response_topic: Option<String>,
     /// Trusted framework component identity encoded by Core for internal requests.
     pub internal_source: Option<String>,
     /// Actual MQTT topic.
@@ -117,6 +159,8 @@ pub struct PublishGrant {
 pub struct AuthorizeSubscribe {
     /// Authenticated connection identity.
     pub principal: Principal,
+    /// Subscribing client identifier.
+    pub client_id: String,
     /// Complete MQTT Topic Filter; provider must check language containment.
     pub filter: String,
 }

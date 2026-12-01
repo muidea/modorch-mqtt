@@ -440,6 +440,10 @@ async fn serve(
                     disconnected: *value,
                 },
             ),
+            Ok(AdminReply::DisconnectedCount(count)) => serde_json::to_writer(
+                &mut output,
+                &serde_json::json!({ "disconnected_count": count }),
+            ),
             Ok(AdminReply::Stats(value)) => serde_json::to_writer(&mut output, value),
             Ok(AdminReply::Events(items)) => serde_json::to_writer(&mut output, &Events { items }),
             Ok(AdminReply::TopicFilters { items, next }) => {

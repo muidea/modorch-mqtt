@@ -416,6 +416,9 @@ impl AuthHandler {
                         policy_version: config.policy_version,
                         expires_at_ms: unix_time_ms()
                             .saturating_add(config.principal_ttl.as_millis() as u64),
+                        mountpoint: None,
+                        endpoint_id: None,
+                        allowed_protocols: None,
                     }))
                 } else {
                     Err(AuthError::Denied)

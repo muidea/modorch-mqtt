@@ -150,6 +150,9 @@ mod tests {
             },
             policy_version: 0,
             expires_at_ms: u64::MAX,
+            mountpoint: None,
+            endpoint_id: None,
+            allowed_protocols: None,
         };
         let expected = s.sessions.get("ordered").map(|s| s.revision);
         s.attach(g, &c, CancellationToken::new(), &p, expected, None)

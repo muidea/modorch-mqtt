@@ -167,7 +167,8 @@ macro_rules! core_fields {
             fn config(self) -> MqttBrokerConfig {
                 MqttBrokerConfig {
                     $($field: self.$field,)*
-                    mqtt5:self.protocols.iter().any(|p|p=="5.0"),
+                    allow_mqtt311: self.protocols.iter().any(|p| p == "3.1.1"),
+                    mqtt5: self.protocols.iter().any(|p| p == "5.0"),
                     handshake_timeout: Duration::from_millis(self.handshake_timeout_ms),
                     write_timeout: Duration::from_millis(self.write_timeout_ms),
                     connection_attempt_window: Duration::from_millis(self.connection_attempt_window_ms),
@@ -205,6 +206,9 @@ core_fields! {
 struct Security {
     anonymous_access: bool,
     allow_public_listener_without_tls: bool,
+    verified_identity_properties: bool,
+    verified_property_prefix: Option<String>,
+    client_protocol_property: Option<String>,
     reserved_internal_prefix: String,
     session_owner_policy: String,
 }
@@ -213,6 +217,9 @@ impl Default for Security {
         Self {
             anonymous_access: false,
             allow_public_listener_without_tls: false,
+            verified_identity_properties: false,
+            verified_property_prefix: None,
+            client_protocol_property: None,
             reserved_internal_prefix: "$modorch/".into(),
             session_owner_policy: "same_principal".into(),
         }
@@ -279,6 +286,7 @@ impl Default for Storage {
 struct WebSocket {
     enabled: bool,
     path: Option<String>,
+    listener: Option<std::net::SocketAddr>,
 }
 #[derive(Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -299,9 +307,17 @@ impl Mqtt {
         base_dir: &Path,
         access: Option<StoreAccessKey>,
     ) -> Result<MqttTomlConfig, MqttError> {
-        if self.core.protocols != ["3.1.1"] && self.core.protocols != ["3.1.1", "5.0"] {
+        let valid_protocols = !self.core.protocols.is_empty()
+            && self.core.protocols.len() <= 2
+            && self
+                .core
+                .protocols
+                .iter()
+                .all(|p| p == "3.1.1" || p == "5.0")
+            && (self.core.protocols.len() == 1 || self.core.protocols[0] != self.core.protocols[1]);
+        if !valid_protocols {
             return Err(invalid(
-                "mqtt.core.protocols must be [3.1.1] or [3.1.1,5.0]",
+                "mqtt.core.protocols must be [3.1.1], [5.0], or [3.1.1,5.0]",
             ));
         }
         if self.core.connection_idle_ms != 0
@@ -327,6 +343,13 @@ impl Mqtt {
         let mut config = self.core.config();
         config.anonymous_access = self.security.anonymous_access;
         config.allow_public_listener_without_tls = self.security.allow_public_listener_without_tls;
+        config.verified_identity_properties = self.security.verified_identity_properties;
+        if let Some(prefix) = self.security.verified_property_prefix {
+            config.verified_identity_property_names.prefix = prefix;
+        }
+        if let Some(client_protocol) = self.security.client_protocol_property {
+            config.verified_identity_property_names.client_protocol = client_protocol;
+        }
         let mut modules = vec![config.name.clone()];
         if self.auth.enabled {
             let component = self
@@ -362,9 +385,12 @@ impl Mqtt {
         if self.websocket.enabled {
             config.websocket = Some(crate::WebSocketConfig {
                 path: self.websocket.path.unwrap_or_else(|| "/mqtt".into()),
+                listener: self.websocket.listener,
             });
-        } else if self.websocket.path.is_some() {
-            return Err(invalid("disabled WebSocket must not contain path"));
+        } else if self.websocket.path.is_some() || self.websocket.listener.is_some() {
+            return Err(invalid(
+                "disabled WebSocket must not contain path or listener",
+            ));
         }
         if self.storage.enabled {
             if self.storage.mode != "external" {

@@ -69,6 +69,9 @@ impl SerialHandler for Policy {
                     },
                     policy_version: 1,
                     expires_at_ms: unix_time_ms() + if mode == 7 { 500 } else { 60000 },
+                    mountpoint: None,
+                    endpoint_id: None,
+                    allowed_protocols: None,
                 }))
             }
             AuthRequest::SessionAttach(_) => {
@@ -421,6 +424,9 @@ fn principal_deadline_preserves_long_lifetimes_and_unlimited_expiry() {
         },
         policy_version: 1,
         expires_at_ms: unix_time_ms() + 172_800_000,
+        mountpoint: None,
+        endpoint_id: None,
+        allowed_protocols: None,
     };
     let deadline = crate::auth::deadline(&principal).unwrap();
     assert!(deadline.duration_since(tokio::time::Instant::now()) > Duration::from_secs(172_799));

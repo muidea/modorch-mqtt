@@ -880,6 +880,8 @@ mod outbound;
 mod websocket;
 
 #[cfg(feature = "mqtt5")]
+mod mountpoint_integration;
+#[cfg(feature = "mqtt5")]
 mod mqtt5;
 #[cfg(feature = "mqtt5")]
 mod mqtt5_protocol;

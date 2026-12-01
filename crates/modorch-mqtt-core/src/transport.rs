@@ -91,6 +91,7 @@ impl Transport {
         stream: TcpStream,
         cancel: &CancellationToken,
         deadline: Instant,
+        use_websocket: bool,
     ) -> Result<Stream, MqttError> {
         let stream: Stream = Box::new(stream);
         #[cfg(feature = "tls")]
@@ -110,14 +111,20 @@ impl Transport {
             stream
         };
         #[cfg(feature = "websocket")]
-        if let Some(config) = &self.websocket {
+        if use_websocket && let Some(config) = &self.websocket {
             return tokio::select! { biased;
                 _ = cancel.cancelled() => Err(MqttError::Closed),
                 _ = tokio::time::sleep_until(deadline) => Err(MqttError::Protocol("WebSocket handshake deadline")),
                 stream = crate::websocket::accept(stream, config, self.max_packet_bytes) => stream,
             };
         }
-        let _ = (cancel, deadline, &self.websocket, self.max_packet_bytes);
+        let _ = (
+            cancel,
+            deadline,
+            use_websocket,
+            &self.websocket,
+            self.max_packet_bytes,
+        );
         Ok(stream)
     }
 }

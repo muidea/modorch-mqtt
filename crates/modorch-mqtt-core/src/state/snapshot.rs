@@ -69,6 +69,10 @@ struct SessionImage {
     epoch: u64,
     revision: u64,
     owner: PrincipalKey,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    mountpoint: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    endpoint_id: Option<String>,
     clean: bool,
     subscriptions: Vec<(String, Qos)>,
     pending: Vec<DeliveryImage>,
@@ -139,7 +143,7 @@ fn valid_stored_message(
 ) -> Result<()> {
     allowed_topic(&m.topic)?;
     #[cfg(feature = "mqtt5")]
-    crate::mqtt5::validate_properties(&m.properties)?;
+    crate::mqtt5::validate_properties(&m.properties, &config.verified_identity_property_names)?;
     if !config.mqtt5 && m.properties != MqttProperties::default() {
         return Err(corrupt());
     }
@@ -166,7 +170,7 @@ fn valid_stored_message(
 }
 fn valid_delivery_message(m: &MqttMessage, config: &MqttBrokerConfig) -> Result<()> {
     #[cfg(feature = "mqtt5")]
-    crate::mqtt5::validate_properties(&m.properties)?;
+    crate::mqtt5::validate_properties(&m.properties, &config.verified_identity_property_names)?;
     if !config.mqtt5 && m.properties != MqttProperties::default() {
         return Err(corrupt());
     }
@@ -216,6 +220,8 @@ impl State {
                     epoch: s.epoch,
                     revision: s.revision,
                     owner: s.owner.clone(),
+                    mountpoint: s.mountpoint.clone(),
+                    endpoint_id: s.endpoint_id.clone(),
                     clean: s.clean,
                     protocol5: s.protocol5,
                     expiry_interval: s.expiry_interval,
@@ -336,6 +342,12 @@ impl State {
                 || s.client.len() > self.config.max_client_id_bytes
                 || s.client.contains('\0')
                 || !valid_owner(&s.owner)
+                || s.mountpoint
+                    .as_deref()
+                    .is_some_and(|m| !valid_mountpoint(m))
+                || s.endpoint_id
+                    .as_deref()
+                    .is_some_and(|e| e.is_empty() || e.len() > 256 || e.contains('\0'))
                 || s.epoch == 0
                 || s.epoch > snapshot.next_id
                 || s.revision == 0
@@ -464,6 +476,8 @@ impl State {
                     epoch: s.epoch,
                     revision: s.revision,
                     owner: s.owner,
+                    mountpoint: s.mountpoint,
+                    endpoint_id: s.endpoint_id,
                     clean: false,
                     protocol5: s.protocol5,
                     expiry_interval: s.expiry_interval,
@@ -784,6 +798,9 @@ mod tests {
             },
             policy_version: 0,
             expires_at_ms: u64::MAX,
+            mountpoint: None,
+            endpoint_id: None,
+            allowed_protocols: None,
         };
         let (_, connection, _, _) = s
             .attach(g, &c, CancellationToken::new(), &p, None, None)
@@ -875,6 +892,9 @@ mod regressions {
             },
             policy_version: 0,
             expires_at_ms: u64::MAX,
+            mountpoint: None,
+            endpoint_id: None,
+            allowed_protocols: None,
         };
         s.attach(s.generation, &c, CancellationToken::new(), &p, None, None)
             .unwrap()
@@ -913,6 +933,9 @@ mod regressions {
             key: s.sessions["owner"].owner.clone(),
             policy_version: 0,
             expires_at_ms: u64::MAX,
+            mountpoint: None,
+            endpoint_id: None,
+            allowed_protocols: None,
         };
         let request = Connect {
             v5: None,

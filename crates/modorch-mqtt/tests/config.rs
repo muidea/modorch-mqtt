@@ -100,7 +100,7 @@ async fn enabled_toml_profile_uses_host_hub_and_real_tcp_qos1_then_checked_shutd
 fn strict_schema_rejects_unknown_unsupported_ambiguous_and_unsafe_settings() {
     let core_cases = [
         "unknown_limit = 7",
-        "protocols = ['5.0']",
+        "protocols = ['3.1']",
         "protocols = []",
         "protocols = ['3.1.1', '3.1.1']",
         "connection_idle_ms = 1",
@@ -483,12 +483,46 @@ async fn explicit_host_factories_match_toml_refs_tls_and_prelisten_storage_recov
 fn optional_network_features_require_compilation_and_explicit_configuration() {
     let v5 = ENABLED.replace(
         "[mqtt.security]",
-        "protocols=['3.1.1','5.0']\n[mqtt.security]",
+        "protocols=['3.1.1','5.0']\n[mqtt.security]\nverified_identity_properties=true",
     );
     let parsed = parse(&v5);
     assert_eq!(parsed.is_ok(), cfg!(feature = "mqtt5"));
     if let Ok(parsed) = parsed {
-        assert!(parsed.core_config().unwrap().mqtt5);
+        let cfg = parsed.core_config().unwrap();
+        assert!(cfg.allow_mqtt311);
+        assert!(cfg.mqtt5);
+        assert!(cfg.verified_identity_properties);
+        assert_eq!(
+            cfg.verified_identity_property_names.prefix,
+            modorch_mqtt_api::DEFAULT_VERIFIED_PROPERTY_PREFIX
+        );
+        assert_eq!(
+            cfg.verified_identity_property_names.client_protocol,
+            modorch_mqtt_api::DEFAULT_CLIENT_PROTOCOL_PROPERTY
+        );
+    }
+    let custom_props = ENABLED.replace(
+        "[mqtt.security]",
+        "protocols=['3.1.1','5.0']\n[mqtt.security]\nverified_identity_properties=true\nverified_property_prefix='x-custom-verified-'\nclient_protocol_property='x-custom-protocol'",
+    );
+    if let Ok(parsed) = parse(&custom_props) {
+        let cfg = parsed.core_config().unwrap();
+        assert_eq!(
+            cfg.verified_identity_property_names.prefix,
+            "x-custom-verified-"
+        );
+        assert_eq!(
+            cfg.verified_identity_property_names.client_protocol,
+            "x-custom-protocol"
+        );
+    }
+    let v5_only = ENABLED.replace("[mqtt.security]", "protocols=['5.0']\n[mqtt.security]");
+    let parsed = parse(&v5_only);
+    assert_eq!(parsed.is_ok(), cfg!(feature = "mqtt5"));
+    if let Ok(parsed) = parsed {
+        let cfg = parsed.core_config().unwrap();
+        assert!(!cfg.allow_mqtt311);
+        assert!(cfg.mqtt5);
     }
     let ws = format!("{ENABLED}[mqtt.websocket]\nenabled=true\npath='/mqtt'\n");
     let parsed = parse(&ws);

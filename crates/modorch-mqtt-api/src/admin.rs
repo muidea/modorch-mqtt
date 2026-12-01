@@ -26,6 +26,15 @@ pub enum AdminRequest {
         /// Connection token observed by GetSession; retries cannot cancel a newer connection.
         expected_connection_id: u64,
     },
+    /// Cancel all active connections matching a principal domain and optional subject/endpoint.
+    DisconnectByPrincipal {
+        /// Required authentication realm.
+        domain: String,
+        /// Optional principal subject filter.
+        subject: Option<String>,
+        /// Optional external endpoint ID filter.
+        endpoint_id: Option<String>,
+    },
     /// List up to 256 installed filters of one session, ordered lexically.
     ListSubscriptions {
         /// Exact ClientID.
@@ -99,6 +108,12 @@ pub struct SessionInfo {
     pub client_id: String,
     /// Stable session owner.
     pub owner: PrincipalKey,
+    /// Optional tenant isolation mountpoint prefix bound to this session.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mountpoint: Option<String>,
+    /// Optional external endpoint ID bound to this session.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub endpoint_id: Option<String>,
     /// Whether the session disappears when disconnected.
     pub clean_session: bool,
     /// Whether a connection currently owns it.
@@ -240,6 +255,8 @@ pub enum AdminReply {
     Session(Option<SessionInfo>),
     /// Whether an active connection was found and canceled.
     Disconnected(bool),
+    /// Number of active connections canceled by principal/endpoint revocation.
+    DisconnectedCount(usize),
     /// Filter page and next exclusive cursor.
     Subscriptions {
         /// Page contents.

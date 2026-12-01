@@ -61,6 +61,10 @@ impl BrokerHandle {
     pub fn local_addr(&self) -> Option<SocketAddr> {
         self.state.lock().unwrap().address
     }
+    /// Bound dedicated WebSocket socket address after setup, when configured.
+    pub fn websocket_addr(&self) -> Option<SocketAddr> {
+        self.state.lock().unwrap().ws_address
+    }
     /// Read an instantaneous status snapshot without EventHub admission.
     pub fn status(&self) -> BrokerStatus {
         self.state.lock().unwrap().status()
@@ -172,9 +176,11 @@ impl ModuleFactory for MqttBrokerFactory {
             persistence: self.persistence.clone(),
             descriptor: self.descriptor.clone(),
             socket: None,
+            ws_socket: None,
             transport: self.transport.clone(),
             tasks: self.tasks.clone(),
             listener: None,
+            ws_listener: None,
             maintenance: None,
             generation: 0,
             drained: Arc::new(Notify::new()),
@@ -186,13 +192,28 @@ struct BrokerModule {
     state: SharedState,
     descriptor: ComponentDescriptor,
     socket: Option<TcpSocket>,
+    ws_socket: Option<TcpSocket>,
     transport: Arc<Mutex<transport::Transport>>,
     tasks: Arc<Mutex<Option<TaskScheduler>>>,
     listener: Option<TaskHandle>,
+    ws_listener: Option<TaskHandle>,
     maintenance: Option<TaskHandle>,
     persistence: persistence::Persistence,
     generation: u64,
     drained: Arc<Notify>,
+}
+
+fn bind_tcp_socket(address: SocketAddr) -> FrameworkResult<(TcpSocket, SocketAddr)> {
+    let socket = if address.is_ipv4() {
+        TcpSocket::new_v4()
+    } else {
+        TcpSocket::new_v6()
+    }
+    .map_err(framework)?;
+    socket.set_reuseaddr(true).map_err(framework)?;
+    socket.bind(address).map_err(framework)?;
+    let bound = socket.local_addr().map_err(framework)?;
+    Ok((socket, bound))
 }
 
 #[async_trait]
@@ -207,16 +228,18 @@ impl Lifecycle for BrokerModule {
         state.config.validate().map_err(framework)?;
         self.generation = state.begin_generation().map_err(framework)?;
         let address = state.address.unwrap_or(state.config.listener);
-        let socket = if address.is_ipv4() {
-            TcpSocket::new_v4()
-        } else {
-            TcpSocket::new_v6()
-        }
-        .map_err(framework)?;
-        socket.set_reuseaddr(true).map_err(framework)?;
-        socket.bind(address).map_err(framework)?;
-        state.address = Some(socket.local_addr().map_err(framework)?);
+        let (socket, bound) = bind_tcp_socket(address)?;
+        state.address = Some(bound);
         self.socket = Some(socket);
+        if let Some(ws_addr) = state.config.websocket.as_ref().and_then(|w| w.listener) {
+            let ws_address = state.ws_address.unwrap_or(ws_addr);
+            let (ws_socket, ws_bound) = bind_tcp_socket(ws_address)?;
+            state.ws_address = Some(ws_bound);
+            self.ws_socket = Some(ws_socket);
+        } else {
+            state.ws_address = None;
+            self.ws_socket = None;
+        }
         Ok(())
     }
 
@@ -224,6 +247,9 @@ impl Lifecycle for BrokerModule {
         self.state.lock().unwrap().stop(self.generation);
         if let Some(listener) = &self.listener {
             listener.cancel();
+        }
+        if let Some(ws_listener) = &self.ws_listener {
+            ws_listener.cancel();
         }
         if let Some(task) = &self.maintenance {
             task.cancel();
@@ -236,6 +262,9 @@ impl Lifecycle for BrokerModule {
             // A failure result is already reported to the Supervisor. Waiting for
             // resource release must not re-report it as a cleanup failure.
             let _ = listener.wait_finished().await;
+        }
+        if let Some(ws_listener) = &self.ws_listener {
+            let _ = ws_listener.wait_finished().await;
         }
         if let Some(task) = &self.maintenance {
             let _ = task.wait_finished().await;
@@ -255,7 +284,9 @@ impl Lifecycle for BrokerModule {
 
     async fn teardown(&mut self, _: &ShutdownContext) -> FrameworkResult<()> {
         self.socket.take();
+        self.ws_socket.take();
         self.listener.take();
+        self.ws_listener.take();
         self.maintenance.take();
         // The registered Factory retains the same state; never clear it here.
         Ok(())
@@ -321,6 +352,10 @@ impl Module for BrokerModule {
             .ok_or_else(|| framework("socket not prepared"))?
             .listen(128)
             .map_err(framework)?;
+        let ws_listener = match self.ws_socket.take() {
+            Some(sock) => Some(sock.listen(128).map_err(framework)?),
+            None => None,
+        };
         let state = self.state.clone();
         let generation = self.generation;
         let drained = self.drained.clone();
@@ -328,8 +363,14 @@ impl Module for BrokerModule {
         let hub = ctx.event_hub.external();
         let transport = self.transport.lock().unwrap().clone();
         let persistence = self.persistence.clone();
-        let permits = Arc::new(Semaphore::new(state.lock().unwrap().config.max_connections));
-        let (started, startup) = tokio::sync::oneshot::channel();
+        let (max_connections, has_websocket) = {
+            let guard = state.lock().unwrap();
+            (
+                guard.config.max_connections,
+                guard.config.websocket.is_some(),
+            )
+        };
+        let permits = Arc::new(Semaphore::new(max_connections));
         self.state.lock().unwrap().active = true;
         let maintenance_state = state.clone();
         let maintenance_hub = hub.clone();
@@ -345,50 +386,81 @@ impl Module for BrokerModule {
                 tx.commit(persistence::Hub::External(&maintenance_hub)).await.map_err(framework)?;
             }Ok(())
         })?);
-        let task = ctx.tasks.spawn(move |cancel| async move {
-            let _ = started.send(());
-            loop {
-                tokio::select! {
-                    biased;
-                    _ = cancel.cancelled() => break,
-                    result = listener.accept() => {
-                        let (stream, peer) = result.map_err(framework)?;
-                        let permit = permits.clone().try_acquire_owned();
-                        let memory = {
-                            let state = state.lock().unwrap();
-                            state.budget.reserve(state.config.connection_budget().unwrap())
-                        };
-                        match (permit, memory) {
-                            (Ok(permit), Ok(memory)) => {
-                                let admitted = {
-                                    let mut state = state.lock().unwrap();
-                                    match state.admit_peer(peer.ip()) {
-                                        Ok(()) => { state.connections += 1; true }
-                                        Err(_) => { state.rejected_connections += 1; false }
+        let spawn_accept_loop = |tcp_listener: tokio::net::TcpListener,
+                                 use_websocket: bool|
+         -> FrameworkResult<(
+            TaskHandle,
+            tokio::sync::oneshot::Receiver<()>,
+        )> {
+            let (started, startup) = tokio::sync::oneshot::channel();
+            let state = state.clone();
+            let drained = drained.clone();
+            let tasks_inner = tasks.clone();
+            let hub = hub.clone();
+            let transport = transport.clone();
+            let persistence = persistence.clone();
+            let permits = permits.clone();
+            let task = ctx.tasks.spawn(move |cancel| async move {
+                let _ = started.send(());
+                loop {
+                    tokio::select! {
+                        biased;
+                        _ = cancel.cancelled() => break,
+                        result = tcp_listener.accept() => {
+                            let (stream, peer) = result.map_err(framework)?;
+                            let permit = permits.clone().try_acquire_owned();
+                            let memory = {
+                                let state = state.lock().unwrap();
+                                state.budget.reserve(state.config.connection_budget().unwrap())
+                            };
+                            match (permit, memory) {
+                                (Ok(permit), Ok(memory)) => {
+                                    let admitted = {
+                                        let mut state = state.lock().unwrap();
+                                        match state.admit_peer(peer.ip()) {
+                                            Ok(()) => { state.connections += 1; true }
+                                            Err(_) => { state.rejected_connections += 1; false }
+                                        }
+                                    };
+                                    if !admitted { continue; }
+                                    let lifetime = ConnectionLifetime { diagnostics: diagnostics::configured(), state: state.clone(), drained: drained.clone(), generation,
+                                        attached: None, peer_ip: peer.ip(), graceful: false, _permit: Some(permit), _memory: Some(memory), persistence: persistence.clone() };
+                                    if connection::spawn(&tasks_inner, stream, lifetime, hub.clone(), transport.clone(), use_websocket).is_err() {
+                                        state.lock().unwrap().rejected_connections += 1;
                                     }
-                                };
-                                if !admitted { continue; }
-                                let lifetime = ConnectionLifetime { diagnostics: diagnostics::configured(), state: state.clone(), drained: drained.clone(), generation,
-                                    attached: None, peer_ip: peer.ip(), graceful: false, _permit: Some(permit), _memory: Some(memory), persistence:persistence.clone() };
-                                if connection::spawn(&tasks, stream, lifetime, hub.clone(), transport.clone()).is_err() {
-                                    state.lock().unwrap().rejected_connections += 1;
                                 }
+                                _ => { state.lock().unwrap().rejected_connections += 1; }
                             }
-                            _ => { state.lock().unwrap().rejected_connections += 1; }
                         }
                     }
                 }
+                Ok(())
+            })?;
+            Ok((task, startup))
+        };
+        let primary_ws = ws_listener.is_none() && has_websocket;
+        match spawn_accept_loop(listener, primary_ws) {
+            Ok((task, startup)) => {
+                self.listener = Some(task);
+                startup.await.map_err(framework)?;
             }
-            Ok(())
-        });
-        match task {
-            Ok(task) => self.listener = Some(task),
             Err(error) => {
                 self.state.lock().unwrap().stop(generation);
                 return Err(error);
             }
         }
-        startup.await.map_err(framework)?;
+        if let Some(ws_listener) = ws_listener {
+            match spawn_accept_loop(ws_listener, true) {
+                Ok((task, startup)) => {
+                    self.ws_listener = Some(task);
+                    startup.await.map_err(framework)?;
+                }
+                Err(error) => {
+                    self.state.lock().unwrap().stop(generation);
+                    return Err(error);
+                }
+            }
+        }
         Ok(())
     }
 }

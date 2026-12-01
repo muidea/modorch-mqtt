@@ -19,6 +19,79 @@ pub const BRIDGE_ORIGIN_PROPERTY: &str = "modorch.bridge.origin";
 /// Reserved network Bridge hop User Property. At most one is accepted.
 /// These routing hints convey no authentication or authorization authority.
 pub const BRIDGE_HOPS_PROPERTY: &str = "modorch.bridge.hops";
+/// Default prefix for Broker-stamped verified identity User Properties.
+/// Core strips caller-supplied properties with this prefix before stamping trusted session identity.
+pub const DEFAULT_VERIFIED_PROPERTY_PREFIX: &str = "x-broker-verified-";
+/// Default verified ingress client protocol level (`"3.1.1"` or `"5.0"`) stamped by Core.
+pub const DEFAULT_CLIENT_PROTOCOL_PROPERTY: &str = "x-broker-client-protocol";
+
+/// Configurable property keys stamped by Core when `verified_identity_properties` is enabled.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct VerifiedIdentityPropertyNames {
+    /// Prefix for `namespace`, `subject`, `client-id`, and `endpoint-id` properties.
+    pub prefix: String,
+    /// Exact User Property key recording the ingress client's MQTT protocol level.
+    pub client_protocol: String,
+}
+
+impl Default for VerifiedIdentityPropertyNames {
+    fn default() -> Self {
+        Self {
+            prefix: DEFAULT_VERIFIED_PROPERTY_PREFIX.into(),
+            client_protocol: DEFAULT_CLIENT_PROTOCOL_PROPERTY.into(),
+        }
+    }
+}
+
+impl VerifiedIdentityPropertyNames {
+    /// Verified tenant namespace User Property key.
+    pub fn namespace_key(&self) -> String {
+        format!("{}namespace", self.prefix)
+    }
+
+    /// Verified principal subject User Property key.
+    pub fn subject_key(&self) -> String {
+        format!("{}subject", self.prefix)
+    }
+
+    /// Verified MQTT ClientID User Property key.
+    pub fn client_id_key(&self) -> String {
+        format!("{}client-id", self.prefix)
+    }
+
+    /// Verified external endpoint ID User Property key.
+    pub fn endpoint_id_key(&self) -> String {
+        format!("{}endpoint-id", self.prefix)
+    }
+
+    /// Returns `true` when `key` belongs to the reserved verified-identity or protocol set.
+    pub fn is_reserved(&self, key: &str) -> bool {
+        key.starts_with(&self.prefix) || key == self.client_protocol
+    }
+
+    /// Validates non-empty, control-free, non-overlapping property key definitions.
+    pub fn validate(&self) -> Result<(), MqttError> {
+        let valid_part = |s: &str| {
+            !s.is_empty()
+                && s.len() <= 64
+                && !s.chars().any(|c| c.is_control() || c.is_whitespace())
+        };
+        if !valid_part(&self.prefix)
+            || !self.prefix.ends_with(['-', '_', '.'])
+            || !valid_part(&self.client_protocol)
+            || self.client_protocol.starts_with(&self.prefix)
+            || self.prefix.starts_with(BRIDGE_ORIGIN_PROPERTY)
+            || self.prefix.starts_with(BRIDGE_HOPS_PROPERTY)
+            || self.client_protocol == BRIDGE_ORIGIN_PROPERTY
+            || self.client_protocol == BRIDGE_HOPS_PROPERTY
+        {
+            return Err(MqttError::Configuration(
+                "invalid verified identity property names".into(),
+            ));
+        }
+        Ok(())
+    }
+}
 
 /// MQTT delivery quality.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]

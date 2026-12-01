@@ -26,6 +26,7 @@ fn authenticate() -> AuthRequest {
         username: Some("alice".into()),
         password: Some(bytes::Bytes::from_static(b"password")),
         peer_ip: "127.0.0.1".parse().unwrap(),
+        protocol_level: 4,
     })
 }
 fn principal() -> Principal {
@@ -36,6 +37,9 @@ fn principal() -> Principal {
         },
         policy_version: 1,
         expires_at_ms: u64::MAX,
+        mountpoint: None,
+        endpoint_id: None,
+        allowed_protocols: None,
     }
 }
 fn request(hub: &ExternalEventHub, value: AuthRequest) -> RequestHandle<AuthResult> {
@@ -109,6 +113,7 @@ async fn blocked_password_work_does_not_block_session_acl_or_new_policy_decision
         &hub,
         AuthRequest::Subscribe(AuthorizeSubscribe {
             principal: principal(),
+            client_id: "client-alice".into(),
             filter: "safe/#".into(),
         }),
     );
@@ -158,6 +163,7 @@ async fn saturated_password_admission_fails_fast_while_acl_runs_and_running_time
         &hub,
         AuthRequest::Subscribe(AuthorizeSubscribe {
             principal: principal(),
+            client_id: "client-alice".into(),
             filter: "safe/#".into(),
         }),
     )
@@ -288,6 +294,7 @@ async fn physical_password_timeout_stop_incomplete_and_forced_shutdown_keep_perm
             &hub,
             AuthRequest::Subscribe(AuthorizeSubscribe {
                 principal: principal(),
+                client_id: "client-alice".into(),
                 filter: "safe/#".into(),
             }),
         )
