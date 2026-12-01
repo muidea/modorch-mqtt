@@ -1,10 +1,13 @@
 # 最终验证与收口记录
 
-更新日期：2026-11-30。适用版本：`0.1.0`，Rust 最低 1.85，Modorch-RS 0.0.3，固定 rev `336ba20196044e1b81fb2ca297a18b5e258a5800`。
+更新日期：2026-12-01。适用版本：`0.1.1`，Rust 最低 1.85，Modorch-RS 0.0.4，固定 rev `972f10c47086325d27373c54c808192ca61a5e45`（Skill revision `1.0.8`）。
 
 按用户要求，仓库归档仅保留本最终记录；各轮临时验证目录、原始日志、测试数据库、探针、摘要清单和未批准评审包保留在 Git 忽略目录 `validation/`。以下分别标明历史基线与最新限定回归，不能代替原始材料或当前输入的独立批准。逐次报告和临时日志仍不归档入受控版本库。
 
-当前（`0.1.0` 正式版本，提交 `00b4d000aa6f427000b6639e69251bc3b5b4b980`，`source_digest 6308c40349055f01b3fced52c3e0e36dda611b3b84d84a883d2e04a0b233dcf0`）已完成 **F67-07 Round 5 协议复签（1,064/1,064 `Passed`）** 与 **Linux (`linux-x86_64`) 正式发布门禁（`check-release.py` 178/178 `Passed`，`UN-008 Passed`）**；macOS/Windows、硬件断电、多文件系统矩阵以及 MQTT5/WebSocket/Bridge/Enhanced Authentication 在该正式发布目标中显式延后/排除。后续任务统一见[F6/F7 待收口计划](../f6-f7-closure-plan.md)及[剩余需求](../remaining-work.md)。
+当前（`0.1.1` 正式版本，候选提交 `7fa0ecd221eedecae09766c4c29cfb71c68defc8`，`source_digest 5e656473ee4967a2c96ed6e92d3fe59bf9004052e7265fba54c81c017b404952`，在 `v0.1.0` / `00b4d00` 基线基础上纳入租户 mountpoint / verified identity、`3f3de2a` MSRV 1.85 修复及 `modorch-rs 0.0.4` 线程池清理修复）已在独立评审者（`independent-reviewer-2026-12-01-v011`）下重新完成 **全量实证、F67-07 协议复签（1,064/1,064 `Passed`）** 与 **Linux (`linux-x86_64`) 正式发布门禁（`check-release.py` 178/178 `Passed`，`UN-008 Passed`）**：
+- 独立 `./scripts/check.sh`：`255/255` Rust 测试、`61/61` Python 校验测试、clippy、rustdoc 及 host/TOML/SIGKILL 冒烟全过；远端 GitHub Actions CI run [46605203713](https://github.com/muidea/modorch-mqtt/actions/runs/46605203713) `success`；独立宿主集成 `F8-INDEPENDENT-AGENT`（`integration`/`lifecycle`/`faults`）3/3 通过。
+- Release 性能与 600s 稳定性实测：`tls-auth-storage` QoS2 在 1/10/32 客户端达到 `84.48 / 61.97 / 38.76 msg/s`（p99 `9.23 / 107.56 / 523.64 ms`）；600s 满载 soak 完成 `19,818` 次交换（`33.03 msg/s >= 10.0`、p99 `178.82 ms <= 250.0`、峰值 RSS `90,836 KiB <= 262,144`、RSS 增长 `840 KiB <= 32,768`、`loaded_shutdown 0.0194 s <= 10.0`、`recovery 0.1633 s <= 10.0`、慢消费者 64 条 FIFO 全恢复）。
+- macOS/Windows、硬件断电、多文件系统矩阵以及 MQTT5/WebSocket/Bridge/Enhanced Authentication 在该正式发布目标中显式延后/排除。历史 `0.1.0`（`00b4d00`、`source_digest 6308c403…`）Round 5 结论保留为基线参考。后续任务统一见[F6/F7 待收口计划](../f6-f7-closure-plan.md)及[剩余需求](../remaining-work.md)。
 
 <a id="implementation"></a>
 
