@@ -111,12 +111,14 @@ impl Transport {
             stream
         };
         #[cfg(feature = "websocket")]
-        if use_websocket && let Some(config) = &self.websocket {
-            return tokio::select! { biased;
-                _ = cancel.cancelled() => Err(MqttError::Closed),
-                _ = tokio::time::sleep_until(deadline) => Err(MqttError::Protocol("WebSocket handshake deadline")),
-                stream = crate::websocket::accept(stream, config, self.max_packet_bytes) => stream,
-            };
+        if use_websocket {
+            if let Some(config) = &self.websocket {
+                return tokio::select! { biased;
+                    _ = cancel.cancelled() => Err(MqttError::Closed),
+                    _ = tokio::time::sleep_until(deadline) => Err(MqttError::Protocol("WebSocket handshake deadline")),
+                    stream = crate::websocket::accept(stream, config, self.max_packet_bytes) => stream,
+                };
+            }
         }
         let _ = (
             cancel,
